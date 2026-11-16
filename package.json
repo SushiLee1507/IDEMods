@@ -13,6 +13,7 @@
   "scripts": {
     "build": "npm run build -w idemods-core && npm run build -w idemods-electron",
     "build:dev": "npm run build -w idemods-core && npm run build:dev -w idemods-electron",
+    "test:integration": "npm run test:integration -w idemods-toolchain",
     "rebuild": "npm run rebuild -w idemods-electron",
     "download:plugins": "npm run download:plugins -w idemods-electron",
     "start": "npm run start -w idemods-electron",

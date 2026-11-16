@@ -20,7 +20,8 @@ function sourceFiles(dir) {
 
 function usedKeys() {
     const keys = new Set();
-    const pattern = /nls\.localize\(\s*['"]([^'"]+)['"]/g;
+    // Cualquier literal 'idemods/...' es una clave: nls.localize, Command.toLocalizedCommand…
+    const pattern = /['"](idemods\/[^'"]+)['"]/g;
     for (const file of sourceFiles(SRC)) {
         for (const match of fs.readFileSync(file, 'utf8').matchAll(pattern)) {
             keys.add(match[1]);

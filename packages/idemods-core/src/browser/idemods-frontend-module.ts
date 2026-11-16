@@ -1,6 +1,12 @@
 import { ContainerModule } from '@theia/core/shared/inversify';
+import { FrontendApplicationContribution } from '@theia/core/lib/browser';
 import { AboutDialog } from '@theia/core/lib/browser/about-dialog';
+import { ServiceConnectionProvider } from '@theia/core/lib/browser/messaging/service-connection-provider';
+import { CommandContribution, MenuContribution } from '@theia/core/lib/common';
+import { ToolchainService, TOOLCHAIN_SERVICE_PATH } from '../common/toolchain-protocol.js';
 import { IdeModsAboutDialog } from './idemods-about-dialog.js';
+import { ToolchainClientImpl } from './toolchain-client.js';
+import { ToolchainFrontendContribution } from './toolchain-frontend-contribution.js';
 
 export default new ContainerModule((bind, _unbind, isBound, rebind) => {
     bind(IdeModsAboutDialog).toSelf().inSingletonScope();
@@ -9,4 +15,14 @@ export default new ContainerModule((bind, _unbind, isBound, rebind) => {
     } else {
         bind(AboutDialog).toService(IdeModsAboutDialog);
     }
+
+    bind(ToolchainClientImpl).toSelf().inSingletonScope();
+    bind(ToolchainService).toDynamicValue(ctx =>
+        ServiceConnectionProvider.createProxy<ToolchainService>(ctx.container, TOOLCHAIN_SERVICE_PATH, ctx.container.get(ToolchainClientImpl))
+    ).inSingletonScope();
+
+    bind(ToolchainFrontendContribution).toSelf().inSingletonScope();
+    bind(FrontendApplicationContribution).toService(ToolchainFrontendContribution);
+    bind(CommandContribution).toService(ToolchainFrontendContribution);
+    bind(MenuContribution).toService(ToolchainFrontendContribution);
 });

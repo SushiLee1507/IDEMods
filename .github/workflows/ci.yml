@@ -35,8 +35,8 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      - name: Pruebas
-        run: npm test
-
       - name: Compilar
         run: npm run build
+
+      - name: Pruebas
+        run: npm test

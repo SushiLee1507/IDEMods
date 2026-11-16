@@ -4,6 +4,48 @@
       "tagline": "IDE para crear mods de Minecraft",
       "version": "Versión {0}",
       "builtOn": "Construido sobre Eclipse Theia."
+    },
+    "toolchain": {
+      "prepareTitle": "Preparando tu entorno",
+      "prepareIntro": "IDEMods está descargando las herramientas que necesita para crear mods. Solo ocurre una vez.",
+      "isolationNote": "No se cambia nada de tu sistema: Java se instala solo para IDEMods.",
+      "ready": "¡Listo! {0} está instalado y verificado.",
+      "later": "Más tarde",
+      "retry": "Reintentar",
+      "start": "Empezar",
+      "close": "Cerrar",
+      "repair": "Reparar",
+      "diagnoseCommand": "Diagnosticar entorno",
+      "diagnoseTitle": "Diagnóstico del entorno",
+      "checking": "Revisando el entorno…",
+      "allGood": "Todo está en orden.",
+      "problemsFound": "Se encontraron estos problemas. Pulsa Reparar para arreglarlos automáticamente.",
+      "installed": "Instalado: {0}",
+      "phase": {
+        "resolving": "Comprobando qué versión de Java necesita Minecraft…",
+        "downloadingSized": "Descargando {0}… {1} de {2} MB",
+        "downloading": "Descargando {0}…",
+        "installing": "Instalando {0}…",
+        "verifying": "Verificando {0}…",
+        "done": "{0} está listo."
+      },
+      "error": {
+        "network": "No se pudo conectar a internet. Revisa tu conexión y pulsa Reintentar: la descarga seguirá donde se quedó.",
+        "checksum": "El archivo descargado no pasó la comprobación de seguridad y se descartó. Pulsa Reintentar para descargarlo de nuevo.",
+        "insecure": "La descarga se bloqueó porque no se pudo verificar que fuera segura.",
+        "server": "El servidor de descargas no responde bien ahora mismo. Inténtalo de nuevo en unos minutos.",
+        "install": "No se pudo instalar el Java descargado. Pulsa Reintentar.",
+        "filesystem": "IDEMods no pudo escribir en su carpeta. Comprueba que tienes espacio libre en el disco.",
+        "platform": "Tu sistema todavía no está soportado.",
+        "unknown": "Algo salió mal al preparar el entorno."
+      },
+      "issue": {
+        "missing": "{0} no está instalado.",
+        "corrupt": "{0} está dañado: faltan archivos o fueron modificados.",
+        "notExecutable": "{0} está instalado pero no arranca.",
+        "manifest": "La lista de herramientas instaladas está dañada.",
+        "gradleHome": "Falta la carpeta de Gradle."
+      }
     }
   }
 }

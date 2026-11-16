@@ -22,7 +22,8 @@
     }
   ],
   "dependencies": {
-    "@theia/core": "1.77.0"
+    "@theia/core": "1.77.0",
+    "idemods-toolchain": "0.1.0"
   },
   "devDependencies": {
     "@types/react": "^19.0.0"

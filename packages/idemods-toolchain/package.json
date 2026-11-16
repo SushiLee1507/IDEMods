@@ -1,0 +1,27 @@
+{
+  "private": true,
+  "name": "idemods-toolchain",
+  "version": "0.1.0",
+  "description": "Descargas verificadas, JDKs aislados y diagnóstico del entorno de IDEMods",
+  "type": "module",
+  "main": "lib/src/index.js",
+  "types": "lib/src/index.d.ts",
+  "exports": {
+    ".": "./lib/src/index.js",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "extract-zip": "^2.0.1",
+    "tar": "^7.5.23"
+  },
+  "devDependencies": {
+    "@types/yazl": "^3.3.1",
+    "yazl": "^3.3.1"
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "watch": "tsc -b -w",
+    "test": "tsc -b && node --test lib/test/**/*.test.js",
+    "test:integration": "tsc -b && node lib/test-integration/real-jdk.js"
+  }
+}
