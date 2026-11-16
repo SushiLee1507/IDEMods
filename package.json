@@ -1,0 +1,29 @@
+{
+  "private": true,
+  "name": "idemods-monorepo",
+  "version": "0.1.0",
+  "description": "IDEMods: IDE de escritorio para crear mods de Minecraft",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "packages/*",
+    "applications/*"
+  ],
+  "scripts": {
+    "build": "npm run build -w idemods-core && npm run build -w idemods-electron",
+    "build:dev": "npm run build -w idemods-core && npm run build:dev -w idemods-electron",
+    "rebuild": "npm run rebuild -w idemods-electron",
+    "download:plugins": "npm run download:plugins -w idemods-electron",
+    "start": "npm run start -w idemods-electron",
+    "watch": "npm run watch -w idemods-core",
+    "lint": "eslint .",
+    "test": "npm run test --workspaces --if-present"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.15.0",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.73.0"
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "private": true,
+  "name": "idemods-core",
+  "version": "0.1.0",
+  "description": "Núcleo de IDEMods: marca, idioma y (en próximos hitos) proyecto, ejecución y logs",
+  "type": "module",
+  "main": "lib/common/index.js",
+  "exports": {
+    ".": "./lib/common/index.js",
+    "./lib/*": "./lib/*.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "src",
+    "i18n"
+  ],
+  "theiaExtensions": [
+    {
+      "frontend": "lib/browser/idemods-frontend-module",
+      "backend": "lib/node/idemods-backend-module"
+    }
+  ],
+  "dependencies": {
+    "@theia/core": "1.77.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0"
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "watch": "tsc -b -w",
+    "clean": "tsc -b --clean",
+    "test": "node --test test/**/*.test.cjs"
+  }
+}

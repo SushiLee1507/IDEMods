@@ -1,0 +1,18 @@
+node_modules/
+lib/
+*.tsbuildinfo
+
+# Generado por la CLI de Theia
+applications/*/src-gen/
+applications/*/gen-esbuild.*.mjs
+.browser_modules/
+
+# Plugins de VS Code descargados (npm run download:plugins)
+plugins/
+
+# Empaquetado
+dist/
+
+.DS_Store
+Thumbs.db
+*.log

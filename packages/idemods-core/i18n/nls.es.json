@@ -1,0 +1,9 @@
+{
+  "idemods": {
+    "about": {
+      "tagline": "IDE para crear mods de Minecraft",
+      "version": "Versión {0}",
+      "builtOn": "Construido sobre Eclipse Theia."
+    }
+  }
+}
