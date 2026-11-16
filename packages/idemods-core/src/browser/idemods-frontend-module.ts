@@ -1,5 +1,9 @@
 import { ContainerModule } from '@theia/core/shared/inversify';
-import { FrontendApplicationContribution } from '@theia/core/lib/browser';
+import { bindViewContribution, FrontendApplicationContribution, WidgetFactory } from '@theia/core/lib/browser';
+import { GameService, GAME_SERVICE_PATH } from '../common/game-protocol.js';
+import { GameFrontendContribution } from './game-frontend-contribution.js';
+import { GameStateService } from './game-state.js';
+import { LogsWidget } from './logs-widget.js';
 import { AboutDialog } from '@theia/core/lib/browser/about-dialog';
 import { ServiceConnectionProvider } from '@theia/core/lib/browser/messaging/service-connection-provider';
 import { CommandContribution, MenuContribution } from '@theia/core/lib/common';
@@ -38,4 +42,16 @@ export default new ContainerModule((bind, _unbind, isBound, rebind) => {
     bind(FrontendApplicationContribution).toService(ProjectFrontendContribution);
     bind(CommandContribution).toService(ProjectFrontendContribution);
     bind(MenuContribution).toService(ProjectFrontendContribution);
+
+    bind(GameStateService).toSelf().inSingletonScope();
+    bind(GameService).toDynamicValue(ctx =>
+        ServiceConnectionProvider.createProxy<GameService>(ctx.container, GAME_SERVICE_PATH, ctx.container.get(GameStateService))
+    ).inSingletonScope();
+    bind(LogsWidget).toSelf();
+    bind(WidgetFactory).toDynamicValue(ctx => ({
+        id: LogsWidget.ID,
+        createWidget: () => ctx.container.get(LogsWidget)
+    })).inSingletonScope();
+    bindViewContribution(bind, GameFrontendContribution);
+    bind(FrontendApplicationContribution).toService(GameFrontendContribution);
 });

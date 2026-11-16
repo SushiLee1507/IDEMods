@@ -50,9 +50,39 @@
     "command": {
       "newMod": "Nuevo mod…",
       "changeVersion": "Cambiar versión de Minecraft…",
-      "changeLoader": "Cambiar loader…"
+      "changeLoader": "Cambiar loader…",
+      "run": "Ejecutar Minecraft con el mod",
+      "stop": "Detener Minecraft",
+      "build": "Compilar .jar",
+      "showLogs": "Mostrar registro del juego"
+    },
+    "logs": {
+      "title": "Registro del juego",
+      "all": "Todo",
+      "warnings": "Avisos",
+      "errors": "Errores",
+      "search": "Buscar en el registro",
+      "follow": "Seguir",
+      "clear": "Limpiar",
+      "empty": "Pulsa Ejecutar o Compilar .jar y los mensajes aparecerán aquí.",
+      "openSource": "Abrir en el editor"
+    },
+    "run": {
+      "alreadyRunning": "Minecraft ya se está ejecutando."
+    },
+    "build": {
+      "reveal": "Mostrar en la carpeta",
+      "copyPath": "Copiar ruta",
+      "done": "Mod compilado: {0} ({1}). Está listo para compartir.",
+      "failed": "La compilación falló. Los errores están resaltados en rojo en el registro del juego.",
+      "alreadyBuilding": "Ya hay una compilación en curso."
     },
     "toolbar": {
+      "stop": "Detener",
+      "stopTitle": "Cerrar Minecraft",
+      "runTitle": "Abrir Minecraft con tu mod cargado",
+      "buildTitle": "Crear el archivo .jar para compartir tu mod",
+      "building": "Compilando…",
       "noProject": "No hay ningún proyecto de mod abierto.",
       "newMod": "Nuevo mod",
       "openFolder": "Abrir carpeta",

@@ -5,7 +5,11 @@ import { ConnectionHandler, RpcConnectionHandler } from '@theia/core/lib/common/
 import { LocalizationContribution } from '@theia/core/lib/node/i18n/localization-contribution';
 import { createModuleContextFactory, ModuleHost, ProjectManager } from 'idemods-projects';
 import { defaultHome, ToolchainManager } from 'idemods-toolchain';
+import { BackendApplicationContribution } from '@theia/core/lib/node/backend-application';
+import { GameClient, GAME_SERVICE_PATH } from '../common/game-protocol.js';
 import { PROJECT_SERVICE_PATH } from '../common/project-protocol.js';
+import { GameManager } from './game-manager.js';
+import { GameServiceImpl } from './game-service-impl.js';
 import { ToolchainClient, TOOLCHAIN_SERVICE_PATH } from '../common/toolchain-protocol.js';
 import { IdeModsLocalizationContribution } from './idemods-localization-contribution.js';
 import { IdeModsProjectManager, ProjectServiceImpl } from './project-service-impl.js';
@@ -50,4 +54,14 @@ export default new ContainerModule(bind => {
     bind(ConnectionHandler).toDynamicValue(ctx =>
         new RpcConnectionHandler(PROJECT_SERVICE_PATH, () => ctx.container.get(ProjectServiceImpl))
     ).inSingletonScope();
+
+    bind(GameManager).toSelf().inSingletonScope();
+    bind(BackendApplicationContribution).toService(GameManager);
+    bind(GameServiceImpl).toSelf();
+    bind(ConnectionHandler).toDynamicValue(ctx => new RpcConnectionHandler<GameClient>(GAME_SERVICE_PATH, client => {
+        const server = ctx.container.get(GameServiceImpl);
+        server.setClient(client);
+        client.onDidCloseConnection(() => server.dispose());
+        return server;
+    })).inSingletonScope();
 });

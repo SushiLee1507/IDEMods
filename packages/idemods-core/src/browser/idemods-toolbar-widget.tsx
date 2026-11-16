@@ -3,7 +3,8 @@ import { ReactWidget } from '@theia/core/lib/browser/widgets/react-widget';
 import { CommandService } from '@theia/core/lib/common/command';
 import { nls } from '@theia/core/lib/common/nls';
 import { inject, injectable, postConstruct } from '@theia/core/shared/inversify';
-import { IdeModsProjectCommands } from './project-commands.js';
+import { GameStateService } from './game-state.js';
+import { IdeModsGameCommands, IdeModsProjectCommands } from './project-commands.js';
 import { ProjectStateService } from './project-state.js';
 
 const bar: React.CSSProperties = {
@@ -31,11 +32,15 @@ export class IdeModsToolbarWidget extends ReactWidget {
     @inject(CommandService)
     protected readonly commands!: CommandService;
 
+    @inject(GameStateService)
+    protected readonly game!: GameStateService;
+
     @postConstruct()
     protected init(): void {
         this.id = IdeModsToolbarWidget.ID;
         this.addClass('idemods-toolbar');
         this.toDispose.push(this.state.onDidChange(() => this.update()));
+        this.toDispose.push(this.game.onDidChangeState(() => this.update()));
         this.update();
     }
 
@@ -60,6 +65,7 @@ export class IdeModsToolbarWidget extends ReactWidget {
             </div>;
         }
         const soon = nls.localize('idemods/toolbar/comingSoon', 'Coming in the next IDEMods update');
+        const { running, building } = this.game.state;
         return <div style={bar}>
             <button className='theia-button secondary' style={chip} title={nls.localize('idemods/toolbar/changeLoader', 'Change loader')}
                 onClick={() => this.run(IdeModsProjectCommands.CHANGE_LOADER.id)}>
@@ -73,14 +79,26 @@ export class IdeModsToolbarWidget extends ReactWidget {
                 {project.name} · Java {project.dependencies.java}
             </span>
             <span style={{ flex: 1 }} />
-            <button className='theia-button' style={chip} disabled title={soon}>
-                <span className='codicon codicon-play' /> {nls.localize('idemods/toolbar/run', 'Run')}
-            </button>
+            {running
+                ? <button className='theia-button' style={chip} onClick={() => this.run(IdeModsGameCommands.STOP.id)}
+                    title={nls.localize('idemods/toolbar/stopTitle', 'Close Minecraft')}>
+                    <span className='codicon codicon-debug-stop' /> {nls.localize('idemods/toolbar/stop', 'Stop')}
+                </button>
+                : <button className='theia-button' style={chip} onClick={() => this.run(IdeModsGameCommands.RUN.id)}
+                    title={nls.localize('idemods/toolbar/runTitle', 'Open Minecraft with your mod loaded')}>
+                    <span className='codicon codicon-play' /> {nls.localize('idemods/toolbar/run', 'Run')}
+                </button>}
             <button className='theia-button secondary' style={chip} disabled title={soon}>
                 <span className='codicon codicon-debug-alt' /> {nls.localize('idemods/toolbar/debug', 'Debug')}
             </button>
-            <button className='theia-button secondary' style={chip} disabled title={soon}>
-                <span className='codicon codicon-package' /> {nls.localize('idemods/toolbar/build', 'Build .jar')}
+            <button className='theia-button secondary' style={chip} disabled={building} onClick={() => this.run(IdeModsGameCommands.BUILD.id)}
+                title={nls.localize('idemods/toolbar/buildTitle', 'Create the .jar file to share your mod')}>
+                <span className={`codicon ${building ? 'codicon-loading codicon-modifier-spin' : 'codicon-package'}`} />{' '}
+                {building ? nls.localize('idemods/toolbar/building', 'Building…') : nls.localize('idemods/toolbar/build', 'Build .jar')}
+            </button>
+            <button className='theia-button secondary' style={chip} onClick={() => this.run(IdeModsGameCommands.SHOW_LOGS.id)}
+                title={nls.localize('idemods/command/showLogs', 'Show game log')}>
+                <span className='codicon codicon-output' />
             </button>
         </div>;
     }

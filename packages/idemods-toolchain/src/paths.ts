@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -23,7 +24,30 @@ export function defaultHome(env: NodeJS.ProcessEnv = process.env, platform: Node
     return path.join(env.XDG_DATA_HOME ?? path.join(os.homedir(), '.local', 'share'), 'idemods');
 }
 
+/**
+ * Ruta real de una carpeta (creándola si hace falta). En Windows, las apps
+ * empaquetadas (MSIX) ven `AppData\Local` redirigido a otra carpeta: si IDEMods
+ * pasara a Java la ruta "aparente", el mismo .jar tendría dos rutas y Fabric lo
+ * cargaría dos veces. Usar siempre la ruta final evita ese problema.
+ *
+ * La redirección se aplica a los archivos, no a las carpetas, así que la ruta real
+ * se obtiene a través de un pequeño archivo dentro de la carpeta.
+ */
+export function canonicalDir(dir: string): string {
+    try {
+        fs.mkdirSync(dir, { recursive: true });
+        const probe = path.join(dir, '.idemods-home');
+        if (!fs.existsSync(probe)) {
+            fs.writeFileSync(probe, 'Carpeta de datos de IDEMods. No borres este archivo.\n');
+        }
+        return path.dirname(fs.realpathSync.native(probe));
+    } catch {
+        return dir;
+    }
+}
+
 export function resolvePaths(home: string = defaultHome()): IdeModsPaths {
+    home = canonicalDir(home);
     const toolchains = path.join(home, 'toolchains');
     return {
         home,
