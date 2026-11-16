@@ -8,12 +8,14 @@
   },
   "workspaces": [
     "packages/*",
+    "modules/*",
     "applications/*"
   ],
   "scripts": {
-    "build": "npm run build -w idemods-core && npm run build -w idemods-electron",
-    "build:dev": "npm run build -w idemods-core && npm run build:dev -w idemods-electron",
+    "build": "npm run build -w idemods-loader-fabric && npm run build -w idemods-core && npm run build -w idemods-electron",
+    "build:dev": "npm run build -w idemods-loader-fabric && npm run build -w idemods-core && npm run build:dev -w idemods-electron",
     "test:integration": "npm run test:integration -w idemods-toolchain",
+    "test:matrix": "npm run build -w idemods-projects && npm run build -w idemods-loader-fabric && node test/matrix/fabric-matrix.mjs",
     "rebuild": "npm run rebuild -w idemods-electron",
     "download:plugins": "npm run download:plugins -w idemods-electron",
     "start": "npm run start -w idemods-electron",

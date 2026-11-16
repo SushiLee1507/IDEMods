@@ -46,6 +46,81 @@
         "manifest": "La lista de herramientas instaladas está dañada.",
         "gradleHome": "Falta la carpeta de Gradle."
       }
+    },
+    "command": {
+      "newMod": "Nuevo mod…",
+      "changeVersion": "Cambiar versión de Minecraft…",
+      "changeLoader": "Cambiar loader…"
+    },
+    "toolbar": {
+      "noProject": "No hay ningún proyecto de mod abierto.",
+      "newMod": "Nuevo mod",
+      "openFolder": "Abrir carpeta",
+      "comingSoon": "Disponible en la próxima actualización de IDEMods",
+      "changeLoader": "Cambiar loader",
+      "changeVersion": "Cambiar versión de Minecraft",
+      "run": "Ejecutar",
+      "debug": "Depurar",
+      "build": "Compilar .jar"
+    },
+    "newMod": {
+      "title": "Nuevo mod",
+      "cancel": "Cancelar",
+      "create": "Crear mod",
+      "creating": "Creando…",
+      "chooseFolderTitle": "¿Dónde se crea la carpeta del mod?",
+      "name": "Nombre del mod",
+      "namePlaceholder": "Mi Primer Mod",
+      "modId": "ID del mod",
+      "modIdHint": "Identificador único, en minúsculas. Se rellena a partir del nombre.",
+      "package": "Paquete Java",
+      "version": "Versión de Minecraft",
+      "showUnstable": "Mostrar snapshots y versiones de prueba",
+      "folder": "Carpeta",
+      "browse": "Examinar…",
+      "willCreate": "Se creará en {0}",
+      "resolving": "Comprobando qué necesita esta versión…",
+      "dependencies": "IDEMods preparará por ti:"
+    },
+    "changePlan": {
+      "title": "Cambiar a Minecraft {0}",
+      "apply": "Aplicar cambios",
+      "noChanges": "El proyecto ya usa estas versiones; no hay nada que cambiar.",
+      "intro": "Estas partes del proyecto van a cambiar:",
+      "warnings": "Ten en cuenta:",
+      "codeSafe": "Tu código Java no se modifica; solo los archivos de configuración del proyecto."
+    },
+    "project": {
+      "created": "Se creó {0}. Abriendo el proyecto…",
+      "current": "actual",
+      "pickLoader": "Elige el loader de este proyecto",
+      "pickVersion": "Elige la versión de Minecraft (ahora {0})",
+      "applying": "Actualizando el proyecto…",
+      "updated": "El proyecto ahora usa Minecraft {0}.",
+      "change": {
+        "added": "{0}: se añadirá ({1})",
+        "removed": "{0}: se quitará (era {1})"
+      },
+      "error": {
+        "targetExists": "Ya hay una carpeta con ese ID de mod y no está vacía. Elige otro ID u otra carpeta.",
+        "invalidSpec": "Algunos campos no son válidos. Revisa los campos marcados.",
+        "unknownLoader": "El módulo de este loader no está instalado.",
+        "notProject": "La carpeta abierta no es un proyecto de IDEMods.",
+        "loaderChange": "Cambiar el loader de un proyecto existente todavía no está disponible.",
+        "moduleFailed": "No se pudo cargar un módulo de loader. Usa Ayuda > Diagnosticar entorno o reinstala IDEMods.",
+        "unknown": "Algo salió mal: {0}"
+      }
+    },
+    "naming": {
+      "empty": "Este campo es obligatorio.",
+      "tooShort": "Usa al menos 2 caracteres.",
+      "tooLong": "Usa 64 caracteres como máximo.",
+      "badFirstChar": "Debe empezar por una letra minúscula (a-z).",
+      "badChars": "Usa solo letras minúsculas, números, - y _.",
+      "reservedPrefix": "Ese comienzo está reservado para Minecraft o los loaders.",
+      "badPackage": "Usa palabras en minúscula separadas por puntos, por ejemplo com.tunombre.mimod.",
+      "reservedWord": "Contiene una palabra reservada de Java (class, new, int…).",
+      "reservedPackage": "Ese paquete pertenece a Minecraft, a Java o a un loader."
     }
   }
 }

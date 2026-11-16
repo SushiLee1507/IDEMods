@@ -19,6 +19,10 @@ export interface JdkSummary {
 export interface ToolchainStatusDto {
     ready: boolean;
     jdk?: JdkSummary;
+    /** Carpeta del JDK por defecto (para configurar el soporte de Java del editor). */
+    javaHome?: string;
+    /** GRADLE_USER_HOME propio de IDEMods. */
+    gradleHome: string;
 }
 
 export interface ToolchainProgressDto {

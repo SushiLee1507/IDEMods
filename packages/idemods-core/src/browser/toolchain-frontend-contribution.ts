@@ -1,7 +1,8 @@
 import { CommonMenus, FrontendApplicationContribution } from '@theia/core/lib/browser';
 import { Command, CommandContribution, CommandRegistry, MenuContribution, MenuModelRegistry } from '@theia/core/lib/common';
+import { PreferenceScope, PreferenceService } from '@theia/core/lib/common/preferences';
 import { inject, injectable } from '@theia/core/shared/inversify';
-import { ToolchainService } from '../common/toolchain-protocol.js';
+import { ToolchainService, ToolchainStatusDto } from '../common/toolchain-protocol.js';
 import { EnvironmentDiagnosticsDialog } from './environment-diagnostics-dialog.js';
 import { PrepareEnvironmentDialog } from './prepare-environment-dialog.js';
 import { ToolchainClientImpl } from './toolchain-client.js';
@@ -23,6 +24,9 @@ export class ToolchainFrontendContribution implements FrontendApplicationContrib
     @inject(ToolchainClientImpl)
     protected readonly client!: ToolchainClientImpl;
 
+    @inject(PreferenceService)
+    protected readonly preferences!: PreferenceService;
+
     /** Primer arranque: si falta el entorno, se prepara sin que el usuario lo pida (RF-01). */
     onDidInitializeLayout(): void {
         // Sin `await`: la descarga puede tardar minutos y no debe frenar el arranque del IDE.
@@ -30,11 +34,30 @@ export class ToolchainFrontendContribution implements FrontendApplicationContrib
     }
 
     protected async prepareIfNeeded(): Promise<void> {
-        const status = await this.service.getStatus();
+        let status = await this.service.getStatus();
         if (!status.ready) {
             const dialog = new PrepareEnvironmentDialog(this.service, this.client);
             dialog.open();
             await dialog.run();
+            status = await this.service.getStatus();
+        }
+        await this.configureJava(status);
+    }
+
+    /**
+     * El soporte de Java del editor importa los proyectos Gradle con el JDK y la
+     * caché de IDEMods, no con lo que haya instalado en el sistema (RNF-07).
+     */
+    protected async configureJava(status: ToolchainStatusDto): Promise<void> {
+        await this.preferences.ready;
+        const wanted: Record<string, string | undefined> = {
+            'java.import.gradle.java.home': status.javaHome,
+            'java.import.gradle.user.home': status.gradleHome
+        };
+        for (const [key, value] of Object.entries(wanted)) {
+            if (value && this.preferences.get(key) !== value) {
+                await this.preferences.set(key, value, PreferenceScope.User);
+            }
         }
     }
 

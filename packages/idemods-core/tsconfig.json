@@ -6,5 +6,5 @@
     "composite": true
   },
   "include": ["src"],
-  "references": [{ "path": "../idemods-toolchain" }]
+  "references": [{ "path": "../idemods-toolchain" }, { "path": "../idemods-module-api" }, { "path": "../idemods-projects" }]
 }

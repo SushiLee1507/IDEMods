@@ -1,0 +1,104 @@
+import fsp from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { FileUri } from '@theia/core/lib/common/file-uri';
+import { inject, injectable } from '@theia/core/shared/inversify';
+import { DependencySet, GameVersion, NewModSpec } from 'idemods-module-api';
+import { ProjectError, ProjectInfo, ProjectManager } from 'idemods-projects';
+import { ToolchainError, ToolchainManager } from 'idemods-toolchain';
+import {
+    ChangePlanDto, LoaderInfoDto, ProjectInfoDto, ProjectService, Result, ServiceError
+} from '../common/project-protocol.js';
+import { IdeModsToolchainManager } from './toolchain-service-impl.js';
+
+export const IdeModsProjectManager = Symbol('IdeModsProjectManager');
+
+@injectable()
+export class ProjectServiceImpl implements ProjectService {
+
+    @inject(IdeModsProjectManager)
+    protected readonly projects!: ProjectManager;
+
+    @inject(IdeModsToolchainManager)
+    protected readonly toolchains!: ToolchainManager;
+
+    listLoaders(): Promise<Result<LoaderInfoDto[]>> {
+        return attempt(async () => (await this.projects.listLoaders()).map(l => ({ id: l.id, displayName: l.displayName })));
+    }
+
+    listGameVersions(loader: string, includeUnstable: boolean): Promise<Result<GameVersion[]>> {
+        return attempt(() => this.projects.listGameVersions(loader, includeUnstable));
+    }
+
+    resolveDependencies(loader: string, minecraftVersion: string): Promise<Result<DependencySet>> {
+        return attempt(() => this.projects.resolveDependencies(loader, minecraftVersion));
+    }
+
+    createProject(spec: NewModSpec, parentUri: string): Promise<Result<ProjectInfoDto>> {
+        return attempt(async () => {
+            // Gradle necesita un JDK; el que pide la última versión de Minecraft sirve para compilar todas.
+            await this.toolchains.ensureDefaultJdk();
+            const info = await this.projects.createProject(spec, FileUri.fsPath(parentUri));
+            return this.toDto(info);
+        });
+    }
+
+    async readProject(uri: string): Promise<ProjectInfoDto | undefined> {
+        try {
+            const info = await this.projects.readProject(FileUri.fsPath(uri));
+            return info && await this.toDto(info);
+        } catch (error) {
+            console.warn(`IDEMods: no se pudo leer el proyecto ${uri}: ${(error as Error).message}`);
+            return undefined;
+        }
+    }
+
+    planChange(uri: string, loader: string, minecraftVersion: string): Promise<Result<ChangePlanDto>> {
+        return attempt(() => this.projects.planChange(FileUri.fsPath(uri), loader, minecraftVersion));
+    }
+
+    applyChange(uri: string, loader: string, minecraftVersion: string): Promise<Result<ProjectInfoDto>> {
+        return attempt(async () => this.toDto(await this.projects.applyChange(FileUri.fsPath(uri), loader, minecraftVersion)));
+    }
+
+    async defaultProjectsFolder(): Promise<string> {
+        const documents = path.join(os.homedir(), 'Documents');
+        const base = await fsp.stat(documents).then(s => s.isDirectory(), () => false) ? documents : os.homedir();
+        return FileUri.create(path.join(base, 'IDEMods')).toString();
+    }
+
+    async folderHasContent(uri: string): Promise<boolean> {
+        try {
+            return (await fsp.readdir(FileUri.fsPath(uri))).length > 0;
+        } catch {
+            return false;
+        }
+    }
+
+    protected async toDto(info: ProjectInfo): Promise<ProjectInfoDto> {
+        const loaders = await this.projects.listLoaders();
+        return {
+            uri: FileUri.create(info.dir).toString(),
+            loader: info.loader,
+            loaderName: loaders.find(l => l.id === info.loader)?.displayName ?? info.loader,
+            modId: info.modId,
+            name: info.name,
+            dependencies: info.dependencies
+        };
+    }
+}
+
+async function attempt<T>(run: () => Promise<T>): Promise<Result<T>> {
+    try {
+        return { ok: true, value: await run() };
+    } catch (error) {
+        return { ok: false, error: toServiceError(error) };
+    }
+}
+
+function toServiceError(error: unknown): ServiceError {
+    if (error instanceof ProjectError || error instanceof ToolchainError) {
+        return { code: error.code, message: error.message, detail: error.detail };
+    }
+    return { code: 'UNKNOWN', message: error instanceof Error ? error.message : String(error) };
+}

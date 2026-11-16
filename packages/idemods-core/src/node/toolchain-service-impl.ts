@@ -26,13 +26,13 @@ export class ToolchainServiceImpl implements ToolchainService {
 
     async getStatus(): Promise<ToolchainStatusDto> {
         const status = await this.manager.status();
-        return { ready: status.ready, jdk: status.defaultJdk && summary(status.defaultJdk) };
+        return this.statusDto(status.ready ? status.defaultJdk : undefined);
     }
 
     async prepare(): Promise<PrepareResult> {
         try {
             const jdk = await this.manager.ensureDefaultJdk(event => this.sendProgress(event));
-            return { ok: true, status: { ready: true, jdk: summary(jdk) } };
+            return { ok: true, status: await this.statusDto(jdk) };
         } catch (error) {
             return { ok: false, error: toErrorDto(error) };
         }
@@ -50,6 +50,16 @@ export class ToolchainServiceImpl implements ToolchainService {
         } catch (error) {
             return { ok: false, error: toErrorDto(error) };
         }
+    }
+
+    protected async statusDto(jdk: InstalledToolchain | undefined): Promise<ToolchainStatusDto> {
+        const env = jdk && await this.manager.environmentFor(jdk, {});
+        return {
+            ready: !!jdk,
+            jdk: jdk && summary(jdk),
+            javaHome: env?.JAVA_HOME,
+            gradleHome: this.manager.paths.gradleHome
+        };
     }
 
     /** Envía el progreso como mucho cada 200 ms para no saturar la conexión. */

@@ -1,0 +1,11 @@
+{
+  "$comment": "Versiones de herramientas que usa el módulo. Para soportar nuevas versiones basta con actualizar este archivo (RNF-05). Valores alineados con el generador oficial de plantillas de Fabric.",
+  "loomVersion": "1.19-SNAPSHOT",
+  "gradle": {
+    "version": "9.8.2",
+    "distributionSha256": "21bd5da2de49b642904077f38c0efdc7778e92b3ed0889392dca61b97e389607",
+    "wrapperJarSha256": "3b8a25775a69158b5ad2b1d17a80a88dc7b40a352a73eb27d06c612a7ce68e98"
+  },
+  "meta": "https://meta.fabricmc.net",
+  "maven": "https://maven.fabricmc.net"
+}

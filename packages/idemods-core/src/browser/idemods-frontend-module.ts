@@ -3,8 +3,12 @@ import { FrontendApplicationContribution } from '@theia/core/lib/browser';
 import { AboutDialog } from '@theia/core/lib/browser/about-dialog';
 import { ServiceConnectionProvider } from '@theia/core/lib/browser/messaging/service-connection-provider';
 import { CommandContribution, MenuContribution } from '@theia/core/lib/common';
+import { ProjectService, PROJECT_SERVICE_PATH } from '../common/project-protocol.js';
 import { ToolchainService, TOOLCHAIN_SERVICE_PATH } from '../common/toolchain-protocol.js';
 import { IdeModsAboutDialog } from './idemods-about-dialog.js';
+import { IdeModsToolbarWidget } from './idemods-toolbar-widget.js';
+import { ProjectFrontendContribution } from './project-frontend-contribution.js';
+import { ProjectStateService } from './project-state.js';
 import { ToolchainClientImpl } from './toolchain-client.js';
 import { ToolchainFrontendContribution } from './toolchain-frontend-contribution.js';
 
@@ -20,9 +24,18 @@ export default new ContainerModule((bind, _unbind, isBound, rebind) => {
     bind(ToolchainService).toDynamicValue(ctx =>
         ServiceConnectionProvider.createProxy<ToolchainService>(ctx.container, TOOLCHAIN_SERVICE_PATH, ctx.container.get(ToolchainClientImpl))
     ).inSingletonScope();
-
     bind(ToolchainFrontendContribution).toSelf().inSingletonScope();
     bind(FrontendApplicationContribution).toService(ToolchainFrontendContribution);
     bind(CommandContribution).toService(ToolchainFrontendContribution);
     bind(MenuContribution).toService(ToolchainFrontendContribution);
+
+    bind(ProjectService).toDynamicValue(ctx =>
+        ServiceConnectionProvider.createProxy<ProjectService>(ctx.container, PROJECT_SERVICE_PATH)
+    ).inSingletonScope();
+    bind(ProjectStateService).toSelf().inSingletonScope();
+    bind(IdeModsToolbarWidget).toSelf().inSingletonScope();
+    bind(ProjectFrontendContribution).toSelf().inSingletonScope();
+    bind(FrontendApplicationContribution).toService(ProjectFrontendContribution);
+    bind(CommandContribution).toService(ProjectFrontendContribution);
+    bind(MenuContribution).toService(ProjectFrontendContribution);
 });

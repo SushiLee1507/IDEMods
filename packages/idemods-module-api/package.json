@@ -1,0 +1,17 @@
+{
+  "private": true,
+  "name": "idemods-module-api",
+  "version": "0.1.0",
+  "description": "Contrato público de los módulos de IDEMods (loaders, plantillas, funciones)",
+  "type": "module",
+  "main": "lib/src/index.js",
+  "types": "lib/src/index.d.ts",
+  "exports": {
+    ".": "./lib/src/index.js",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "test": "tsc -b && node --test lib/test/**/*.test.js"
+  }
+}
