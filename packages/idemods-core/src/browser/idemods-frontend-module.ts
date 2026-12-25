@@ -2,6 +2,7 @@ import { ContainerModule } from '@theia/core/shared/inversify';
 import { bindViewContribution, FrontendApplicationContribution, WidgetFactory } from '@theia/core/lib/browser';
 import { GameService, GAME_SERVICE_PATH } from '../common/game-protocol.js';
 import { GameFrontendContribution } from './game-frontend-contribution.js';
+import { GameDebugger } from './game-debugger.js';
 import { GameStateService } from './game-state.js';
 import { LogsWidget } from './logs-widget.js';
 import { AboutDialog } from '@theia/core/lib/browser/about-dialog';
@@ -47,6 +48,7 @@ export default new ContainerModule((bind, _unbind, isBound, rebind) => {
     bind(GameService).toDynamicValue(ctx =>
         ServiceConnectionProvider.createProxy<GameService>(ctx.container, GAME_SERVICE_PATH, ctx.container.get(GameStateService))
     ).inSingletonScope();
+    bind(GameDebugger).toSelf().inSingletonScope();
     bind(LogsWidget).toSelf();
     bind(WidgetFactory).toDynamicValue(ctx => ({
         id: LogsWidget.ID,

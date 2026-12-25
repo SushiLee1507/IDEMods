@@ -220,16 +220,25 @@ gestionado, y `java.import.gradle.user.home` al `gradle-home` propio.
 
 ### 6.3 Depuración y recarga en caliente (RF-09, RF-10)
 
-- **Depurar**: `gradlew runClient --debug-jvm` (la JVM espera en el puerto 5005) y el
-  frontend lanza una configuración `attach` de java-debug.
-- **Recarga en caliente estándar**: Hot Code Replace de java-debug
-  (`java.debug.settings.hotCodeReplace: auto`). Aplica cambios dentro de métodos.
-- **Cambios estructurales** (pregunta abierta del SRS). Propuesta:
-  - Opción avanzada "Recarga ampliada": usar **JetBrains Runtime** como JDK de ejecución
-    con `-XX:+AllowEnhancedClassRedefinition`, que permite añadir métodos y campos.
-    Es un toolchain más que gestiona el mismo `ToolchainService`.
-  - Si la recarga falla, el IDE lo explica y ofrece "Reiniciar el juego" con un clic
-    (reinicio guiado).
+Todo se configura desde un script de inicialización de Gradle (`gradle-init/idemods.gradle`),
+sin tocar el `build.gradle` del usuario.
+
+- **Depurar**: el juego arranca esperando al depurador en `127.0.0.1` (puerto 5005 o el
+  primero libre) y el frontend conecta java-debug con una configuración `attach`.
+- **Recarga en caliente**: funciona con Ejecutar y con Depurar. Al pulsar "Aplicar cambios"
+  se compila con el Gradle del proyecto y un agente Java dentro del juego sustituye las
+  clases que cambiaron. El agente se conecta a IDEMods por la red local con una clave de
+  un solo uso. Se compila en el equipo del usuario, con el JDK de IDEMods, la primera vez.
+  - No se usa el Hot Code Replace de java-debug: recompila con el compilador de Eclipse,
+    que nombra las lambdas de otra forma que `javac`, y la JVM rechaza esos cambios.
+  - Al depurar, el depurador se reconecta tras cada recarga para que los breakpoints
+    caigan en las líneas nuevas. Si el juego estaba en pausa, continúa.
+- **Cambios estructurales** (métodos, campos o clases base nuevos): Java no los admite. El
+  IDE lo explica y ofrece "Reiniciar Minecraft" con un clic (reinicio guiado).
+  - "Recarga ampliada" con **JetBrains Runtime** (`-XX:+AllowEnhancedClassRedefinition`):
+    sin prototipo todavía. El agente serviría igual. Propuesta: dejarla para después de la v1.
+- **Cierre**: Gradle vigila el proceso de IDEMods y cierra el juego si desaparece. En
+  Windows el backend termina de golpe y no puede hacerlo él mismo.
 
 ---
 
@@ -298,5 +307,5 @@ gestionado, y `java.import.gradle.user.home` al `gradle-home` propio.
 | Licencias | Theia (EPL-2.0) y redhat.java (EPL-2.0) permiten usarlos en un producto cerrado si no se modifican sus fuentes; si se modifican, esos cambios se publican | Consumir sin forkear; revisar antes de distribuir |
 | Hardware mínimo | JDT LS + Gradle + Minecraft consumen mucha RAM | Mínimo 8 GB, recomendado 16 GB; Windows 10 22H2+ x64. Validar en M6 |
 | Servicios externos | Caída de Mojang, Fabric o Adoptium rompe la instalación | Caché de metadatos y mensajes claros; mirror propio fuera de v1 |
-| Recarga estructural | JBR añade peso y casos raros | Opcional, desactivada por defecto |
+| Recarga estructural | JBR añade peso y casos raros | Fuera de la v1; reinicio guiado en su lugar (propuesta) |
 | Alcance de loaders | 4 loaders en la v1 multiplican la matriz | Fabric primero, luego Quilt, NeoForge y Forge (M7) |

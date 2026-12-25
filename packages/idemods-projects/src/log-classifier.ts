@@ -24,7 +24,7 @@ export interface LogEntry {
 export type SourceResolver = (className: string, fileName: string) => string | undefined;
 
 const GAME_LINE = /^\[[\d:.]+\] \[[^\]]*\/(TRACE|DEBUG|INFO|WARN|ERROR|FATAL)\]/;
-const JAVAC = /^(.+\.java):(\d+): (error|warning|advertencia): /i;
+const JAVAC = /^\s*(\S.*\.java):(\d+): (error|warning|advertencia): /i;
 const FRAME = /^\s+at (?:[\w.-]+\/\/?)?([\w$.]+)\.[\w$<>]+\(([\w$]+\.java):(\d+)\)/;
 const EXCEPTION = /^(?:Caused by: |Exception in thread "[^"]*" )?[a-z][\w$]*(?:\.[\w$]+)+(?:Exception|Error|Throwable)(?::|$)/;
 const CONTINUATION = /^\s+(?:at |\.\.\. \d+ more)|^Caused by: |^\s+Suppressed: /;

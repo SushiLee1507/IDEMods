@@ -20,6 +20,7 @@
           "workbench.colorTheme": "dark",
           "redhat.telemetry.enabled": false,
           "java.help.showReleaseNotes": false,
+          "java.compile.nullAnalysis.mode": "disabled",
           "java.configuration.checkProjectSettingsExclusions": false
         }
       }

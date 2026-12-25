@@ -1,5 +1,5 @@
 import { inject, injectable } from '@theia/core/shared/inversify';
-import { BuildResultDto, GameClient, GameService, GameStateDto } from '../common/game-protocol.js';
+import { BuildResultDto, GameClient, GameService, GameStateDto, ReloadResultDto, RunResultDto } from '../common/game-protocol.js';
 import { Result } from '../common/project-protocol.js';
 import { GameManager } from './game-manager.js';
 
@@ -30,8 +30,16 @@ export class GameServiceImpl implements GameService {
         return this.manager.getState();
     }
 
-    run(projectUri: string): Promise<Result<void>> {
-        return this.manager.run(projectUri);
+    run(projectUri: string, debug: boolean): Promise<Result<RunResultDto>> {
+        return this.manager.run(projectUri, debug);
+    }
+
+    compileChanges(): Promise<Result<number>> {
+        return this.manager.compileChanges();
+    }
+
+    applyChanges(): Promise<Result<ReloadResultDto>> {
+        return this.manager.applyChanges();
     }
 
     stop(): Promise<void> {

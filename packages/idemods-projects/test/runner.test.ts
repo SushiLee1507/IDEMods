@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, test } from 'node:test';
 import { ToolchainManager } from 'idemods-toolchain';
-import { createSourceResolver, findArtifact, GAME_JAVA_INIT_SCRIPT, LogClassifier, prepareGradle, runGradle } from '../src/index.js';
+import { createSourceResolver, findArtifact, INIT_SCRIPT, LogClassifier, prepareGradle, runGradle } from '../src/index.js';
 
 async function tmp(): Promise<string> {
     return fsp.mkdtemp(path.join(os.tmpdir(), 'idemods-runner-'));
@@ -24,6 +24,8 @@ describe('clasificador de logs (RF-11)', () => {
         const entry = new LogClassifier().classify('C:\\mods\\mimod\\src\\main\\java\\com\\x\\MiMod.java:12: error: cannot find symbol');
         assert.equal(entry.level, 'error');
         assert.deepEqual(entry.link, { path: 'C:\\mods\\mimod\\src\\main\\java\\com\\x\\MiMod.java', line: 12 });
+        // El resumen final de Gradle repite el error con espacios delante.
+        assert.equal(new LogClassifier().classify('  C:\\mods\\MiMod.java:3: error: x').link?.path, 'C:\\mods\\MiMod.java');
     });
 
     test('las trazas heredan el nivel de error y enlazan solo el código del usuario', () => {
@@ -83,9 +85,9 @@ describe('Java del juego', () => {
         } as unknown as ToolchainManager;
     }
 
-    test('si coincide con el de Gradle no añade nada', async () => {
+    test('si coincide con el de Gradle no pide otro Java', async () => {
         const prepared = await prepareGradle(fakeToolchains(await tmp()), 25);
-        assert.deepEqual(prepared.args, ['--console=plain']);
+        assert.ok(!prepared.args.some(a => a.includes('java.installations')));
         assert.equal(prepared.env.IDEMODS_GAME_JAVA_VERSION, undefined);
     });
 
@@ -95,7 +97,7 @@ describe('Java del juego', () => {
         assert.equal(prepared.env.IDEMODS_GAME_JAVA_VERSION, '21');
         assert.equal(prepared.env.JAVA_HOME, path.join(home, 'jdk-25'), 'Gradle sigue con el JDK por defecto');
         const script = prepared.args[prepared.args.indexOf('--init-script') + 1];
-        assert.equal(await fsp.readFile(script, 'utf8'), GAME_JAVA_INIT_SCRIPT);
+        assert.equal(await fsp.readFile(script, 'utf8'), INIT_SCRIPT);
         assert.ok(prepared.args.includes(`-Porg.gradle.java.installations.paths=${path.join(home, 'jdk-21')}`));
         assert.ok(prepared.args.includes('-Porg.gradle.java.installations.auto-download=false'));
     });

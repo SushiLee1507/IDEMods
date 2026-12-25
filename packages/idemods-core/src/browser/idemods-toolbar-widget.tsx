@@ -3,9 +3,12 @@ import { ReactWidget } from '@theia/core/lib/browser/widgets/react-widget';
 import { CommandService } from '@theia/core/lib/common/command';
 import { nls } from '@theia/core/lib/common/nls';
 import { inject, injectable, postConstruct } from '@theia/core/shared/inversify';
+import { GameDebugger } from './game-debugger.js';
 import { GameStateService } from './game-state.js';
 import { IdeModsGameCommands, IdeModsProjectCommands } from './project-commands.js';
 import { ProjectStateService } from './project-state.js';
+
+const TOOLBAR_HEIGHT = 36;
 
 const bar: React.CSSProperties = {
     display: 'flex',
@@ -14,7 +17,8 @@ const bar: React.CSSProperties = {
     padding: '4px 10px',
     borderBottom: '1px solid var(--theia-panel-border, var(--theia-border-color))',
     background: 'var(--theia-titleBar-activeBackground, var(--theia-editorGroupHeader-tabsBackground))',
-    minHeight: 32
+    height: TOOLBAR_HEIGHT,
+    boxSizing: 'border-box'
 };
 const chip: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 4, margin: 0, minWidth: 0 };
 
@@ -35,12 +39,19 @@ export class IdeModsToolbarWidget extends ReactWidget {
     @inject(GameStateService)
     protected readonly game!: GameStateService;
 
+    @inject(GameDebugger)
+    protected readonly debugger!: GameDebugger;
+
     @postConstruct()
     protected init(): void {
         this.id = IdeModsToolbarWidget.ID;
         this.addClass('idemods-toolbar');
+        // La disposición de la ventana reserva el alto a partir de este mínimo.
+        this.node.style.minHeight = `${TOOLBAR_HEIGHT}px`;
+        this.node.style.overflow = 'hidden';
         this.toDispose.push(this.state.onDidChange(() => this.update()));
         this.toDispose.push(this.game.onDidChangeState(() => this.update()));
+        this.toDispose.push(this.debugger.onDidChange(() => this.update()));
         this.update();
     }
 
@@ -64,8 +75,8 @@ export class IdeModsToolbarWidget extends ReactWidget {
                 </button>
             </div>;
         }
-        const soon = nls.localize('idemods/toolbar/comingSoon', 'Coming in the next IDEMods update');
-        const { running, building } = this.game.state;
+        const { running, building, reloading, canReload, debugPort } = this.game.state;
+        const reconnect = debugPort !== undefined && !this.debugger.attached;
         return <div style={bar}>
             <button className='theia-button secondary' style={chip} title={nls.localize('idemods/toolbar/changeLoader', 'Change loader')}
                 onClick={() => this.run(IdeModsProjectCommands.CHANGE_LOADER.id)}>
@@ -88,10 +99,20 @@ export class IdeModsToolbarWidget extends ReactWidget {
                     title={nls.localize('idemods/toolbar/runTitle', 'Open Minecraft with your mod loaded')}>
                     <span className='codicon codicon-play' /> {nls.localize('idemods/toolbar/run', 'Run')}
                 </button>}
-            <button className='theia-button secondary' style={chip} disabled title={soon}>
+            <button className='theia-button secondary' style={chip} disabled={running && !reconnect}
+                onClick={() => this.run(IdeModsGameCommands.DEBUG.id)}
+                title={reconnect
+                    ? nls.localize('idemods/toolbar/reconnectTitle', 'Connect the debugger to Minecraft again')
+                    : nls.localize('idemods/toolbar/debugTitle', 'Open Minecraft and stop at your breakpoints')}>
                 <span className='codicon codicon-debug-alt' /> {nls.localize('idemods/toolbar/debug', 'Debug')}
             </button>
-            <button className='theia-button secondary' style={chip} disabled={building} onClick={() => this.run(IdeModsGameCommands.BUILD.id)}
+            {running && <button className='theia-button secondary' style={chip} disabled={!canReload || reloading || building}
+                onClick={() => this.run(IdeModsGameCommands.APPLY_CHANGES.id)}
+                title={nls.localize('idemods/toolbar/applyTitle', 'Use your new code in the open game, without restarting it (Ctrl+F9)')}>
+                <span className={`codicon ${reloading ? 'codicon-loading codicon-modifier-spin' : 'codicon-flame'}`} />{' '}
+                {nls.localize('idemods/toolbar/apply', 'Apply changes')}
+            </button>}
+            <button className='theia-button secondary' style={chip} disabled={building || reloading} onClick={() => this.run(IdeModsGameCommands.BUILD.id)}
                 title={nls.localize('idemods/toolbar/buildTitle', 'Create the .jar file to share your mod')}>
                 <span className={`codicon ${building ? 'codicon-loading codicon-modifier-spin' : 'codicon-package'}`} />{' '}
                 {building ? nls.localize('idemods/toolbar/building', 'Building…') : nls.localize('idemods/toolbar/build', 'Build .jar')}

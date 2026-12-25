@@ -10,6 +10,9 @@ export const IdeModsProjectCommands = {
 
 export const IdeModsGameCommands = {
     RUN: Command.toLocalizedCommand({ id: 'idemods.game.run', category: 'IDEMods', label: 'Run Minecraft with the mod' }, 'idemods/command/run'),
+    DEBUG: Command.toLocalizedCommand({ id: 'idemods.game.debug', category: 'IDEMods', label: 'Debug Minecraft with the mod' }, 'idemods/command/debug'),
+    APPLY_CHANGES: Command.toLocalizedCommand(
+        { id: 'idemods.game.applyChanges', category: 'IDEMods', label: 'Apply changes without restarting' }, 'idemods/command/applyChanges'),
     STOP: Command.toLocalizedCommand({ id: 'idemods.game.stop', category: 'IDEMods', label: 'Stop Minecraft' }, 'idemods/command/stop'),
     BUILD: Command.toLocalizedCommand({ id: 'idemods.game.build', category: 'IDEMods', label: 'Build .jar' }, 'idemods/command/build'),
     SHOW_LOGS: Command.toLocalizedCommand({ id: 'idemods.game.showLogs', category: 'IDEMods', label: 'Show game log' }, 'idemods/command/showLogs')

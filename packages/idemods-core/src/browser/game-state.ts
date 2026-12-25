@@ -8,7 +8,7 @@ export const MAX_LOG_ENTRIES = 20_000;
 /** Estado del juego y logs recibidos del backend, para la barra y el panel de logs. */
 @injectable()
 export class GameStateService implements GameClient {
-    protected current: GameStateDto = { running: false, building: false };
+    protected current: GameStateDto = { running: false, building: false, reloading: false, canReload: false };
     protected logEntries: LogEntryDto[] = [];
 
     protected readonly onDidChangeStateEmitter = new Emitter<GameStateDto>();
@@ -35,6 +35,21 @@ export class GameStateService implements GameClient {
             this.logEntries = this.logEntries.slice(this.logEntries.length - MAX_LOG_ENTRIES);
         }
         this.onDidChangeLogsEmitter.fire();
+    }
+
+    /** Se cumple cuando el juego termina de cerrarse. */
+    whenStopped(): Promise<void> {
+        if (!this.current.running) {
+            return Promise.resolve();
+        }
+        return new Promise(resolve => {
+            const listener = this.onDidChangeState(state => {
+                if (!state.running) {
+                    listener.dispose();
+                    resolve();
+                }
+            });
+        });
     }
 
     clear(): void {

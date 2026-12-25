@@ -54,7 +54,9 @@
       "run": "Ejecutar Minecraft con el mod",
       "stop": "Detener Minecraft",
       "build": "Compilar .jar",
-      "showLogs": "Mostrar registro del juego"
+      "showLogs": "Mostrar registro del juego",
+      "debug": "Depurar Minecraft con el mod",
+      "applyChanges": "Aplicar cambios sin reiniciar"
     },
     "logs": {
       "title": "Registro del juego",
@@ -68,7 +70,8 @@
       "openSource": "Abrir en el editor"
     },
     "run": {
-      "alreadyRunning": "Minecraft ya se está ejecutando."
+      "alreadyRunning": "Minecraft ya se está ejecutando.",
+      "notStarted": "Minecraft no llegó a arrancar. Revisa los errores en el registro del juego."
     },
     "build": {
       "reveal": "Mostrar en la carpeta",
@@ -86,12 +89,15 @@
       "noProject": "No hay ningún proyecto de mod abierto.",
       "newMod": "Nuevo mod",
       "openFolder": "Abrir carpeta",
-      "comingSoon": "Disponible en la próxima actualización de IDEMods",
       "changeLoader": "Cambiar loader",
       "changeVersion": "Cambiar versión de Minecraft",
       "run": "Ejecutar",
       "debug": "Depurar",
-      "build": "Compilar .jar"
+      "build": "Compilar .jar",
+      "debugTitle": "Abrir Minecraft y parar en tus breakpoints",
+      "reconnectTitle": "Volver a conectar el depurador con Minecraft",
+      "apply": "Aplicar cambios",
+      "applyTitle": "Usar tu código nuevo en el juego abierto, sin reiniciarlo (Ctrl+F9)"
     },
     "newMod": {
       "title": "Nuevo mod",
@@ -151,6 +157,18 @@
       "badPackage": "Usa palabras en minúscula separadas por puntos, por ejemplo com.tunombre.mimod.",
       "reservedWord": "Contiene una palabra reservada de Java (class, new, int…).",
       "reservedPackage": "Ese paquete pertenece a Minecraft, a Java o a un loader."
+    },
+    "debug": {
+      "attachFailed": "El depurador no se pudo conectar. Espera a que el soporte de Java termine de cargar el proyecto y pulsa Depurar otra vez.",
+      "reattachFailed": "El depurador se desconectó. Pulsa Depurar para conectarlo de nuevo."
+    },
+    "reload": {
+      "nothing": "No hay cambios de código que aplicar.",
+      "done": "Cambios aplicados. Minecraft ya usa tu código nuevo.",
+      "restart": "Reiniciar Minecraft",
+      "structural": "Estos cambios añaden o quitan métodos, campos o clases base, y Java solo puede cargarlos reiniciando el juego.",
+      "notReady": "Minecraft no puede recibir cambios ahora mismo. Espera a que termine de abrirse.",
+      "failed": "No se pudieron aplicar los cambios. Reinicia Minecraft para usarlos."
     }
   }
 }

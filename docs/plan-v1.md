@@ -69,10 +69,10 @@ se pueden cambiar desde la barra superior.
 **Entrega**: breakpoints, inspección de variables y Hot Code Replace con el juego
 abierto.
 
-- Botón Depurar: `runClient --debug-jvm` más attach automático (RF-09)
-- Hot Code Replace activado (RF-10)
-- Prototipo de "Recarga ampliada" con JetBrains Runtime y reinicio guiado; se decide si
-  entra en la v1
+- Botón Depurar: el juego espera al depurador, que se conecta solo (RF-09)
+- Botón Aplicar cambios: agente propio de recarga en caliente (RF-10)
+- Reinicio guiado para los cambios estructurales
+- Pendiente: prototipo de "Recarga ampliada" con JetBrains Runtime (ver decisiones)
 
 **Hecho cuando**: CU-04 funciona de principio a fin con Fabric.
 
@@ -122,7 +122,7 @@ sección 7).
 | Decisión | Cuándo |
 |---|---|
 | Contenido de las plantillas (propuesta: código + recursos) | Antes de M5 |
-| Recarga estructural con JBR: ¿entra en la v1? | Final de M4 |
+| Recarga estructural con JBR: ¿entra en la v1? (propuesta: no, basta el reinicio guiado) | Antes de M6 |
 | Hardware y versiones de Windows mínimos | M6 |
 | Licencia y distribución, certificado de firma | Antes de M6 |
 | ¿Lanzar la v1 con Fabric + Quilt y dejar Forge/NeoForge para la 1.1? | Final de M6, con datos reales |

@@ -1,3 +1,4 @@
+import { BoxLayout } from '@theia/core/shared/@lumino/widgets';
 import { CommonMenus, FrontendApplication, FrontendApplicationContribution } from '@theia/core/lib/browser';
 import { CommandContribution, CommandRegistry } from '@theia/core/lib/common/command';
 import { MenuContribution, MenuModelRegistry } from '@theia/core/lib/common/menu';
@@ -30,7 +31,9 @@ export class ProjectFrontendContribution implements FrontendApplicationContribut
     @inject(IdeModsToolbarWidget) protected readonly toolbar!: IdeModsToolbarWidget;
 
     onStart(app: FrontendApplication): void {
-        app.shell.addWidget(this.toolbar, { area: 'top' });
+        // Fila propia bajo el menú: dentro del área 'top' desplazaría el menú y taparía el título.
+        BoxLayout.setStretch(this.toolbar, 0);
+        (app.shell.layout as BoxLayout).insertWidget(1, this.toolbar);
     }
 
     registerCommands(registry: CommandRegistry): void {

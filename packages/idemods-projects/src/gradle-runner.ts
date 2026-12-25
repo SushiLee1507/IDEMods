@@ -92,19 +92,59 @@ export function runGradle(options: GradleRunOptions): GradleRun {
     };
 }
 
+/** Tarea que añade el script de IDEMods: compila todo menos las pruebas. */
+export const COMPILE_TASK = 'idemodsClasses';
+
 /**
- * Script de inicialización de Gradle: si la versión de Minecraft pide un Java
- * distinto del que ejecuta Gradle, el juego se lanza con ese Java (toolchains de
- * Gradle). Así no hace falta tocar el build.gradle del usuario.
+ * Script de inicialización de Gradle. Configura cómo se lanza el juego sin tocar el
+ * build.gradle del usuario:
+ * - con el Java que pide la versión de Minecraft, si no es el de Gradle;
+ * - con el agente de recarga en caliente (RF-10);
+ * - esperando al depurador, si se pulsó Depurar (RF-09);
+ * - vigilando a IDEMods: si se cierra o falla, se cierra el juego. En Windows el
+ *   backend termina de golpe y no puede hacerlo él mismo.
  */
-export const GAME_JAVA_INIT_SCRIPT = `// Generado por IDEMods. No lo edites: se reescribe en cada ejecución.
+export const INIT_SCRIPT = `// Generado por IDEMods. No lo edites: se reescribe en cada ejecución.
 def gameJava = System.getenv('IDEMODS_GAME_JAVA_VERSION')
-if (gameJava) {
-    allprojects {
-        pluginManager.withPlugin('java') {
-            tasks.withType(JavaExec).configureEach {
+def gameTask = System.getenv('IDEMODS_GAME_TASK')
+def agent = System.getenv('IDEMODS_AGENT')
+def debugPort = System.getenv('IDEMODS_DEBUG_PORT')
+allprojects {
+    pluginManager.withPlugin('java') {
+        tasks.register('${COMPILE_TASK}') {
+            dependsOn(sourceSets.matching { it.name != 'test' }.collect { it.classesTaskName })
+        }
+        tasks.withType(JavaExec).configureEach {
+            if (gameJava) {
                 javaLauncher = javaToolchains.launcherFor {
                     languageVersion = JavaLanguageVersion.of(gameJava as int)
+                }
+            }
+            if (name == gameTask) {
+                doFirst {
+                    def owner = System.getenv('IDEMODS_PID')
+                    if (owner) {
+                        def watcher = new Thread({
+                            while (ProcessHandle.of(owner as long).map { it.alive }.orElse(false)) {
+                                Thread.sleep(1000)
+                            }
+                            ProcessHandle.current().descendants().forEach { it.destroyForcibly() }
+                        }, 'IDEMods watcher')
+                        watcher.daemon = true
+                        watcher.start()
+                    }
+                }
+                if (agent) {
+                    jvmArgs('-javaagent:' + agent)
+                }
+                if (debugPort) {
+                    debugOptions {
+                        enabled = true
+                        host = '127.0.0.1'
+                        port = debugPort as int
+                        server = true
+                        suspend = true
+                    }
                 }
             }
         }
@@ -113,11 +153,11 @@ if (gameJava) {
 `;
 
 export async function writeInitScript(dir: string): Promise<string> {
-    const file = path.join(dir, 'idemods-game-java.gradle');
+    const file = path.join(dir, 'idemods.gradle');
     await fsp.mkdir(dir, { recursive: true });
     const current = await fsp.readFile(file, 'utf8').catch(() => undefined);
-    if (current !== GAME_JAVA_INIT_SCRIPT) {
-        await fsp.writeFile(file, GAME_JAVA_INIT_SCRIPT);
+    if (current !== INIT_SCRIPT) {
+        await fsp.writeFile(file, INIT_SCRIPT);
     }
     return file;
 }
