@@ -1,9 +1,17 @@
 name: CI
 
+# En cada subida, a cualquier rama: el proyecto lo lleva una persona y no siempre hay PR.
 on:
   push:
-    branches: [main]
-  pull_request:
+    branches: ['**']
+
+# Si llega otra subida a la misma rama, la anterior ya no interesa.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
   build:
