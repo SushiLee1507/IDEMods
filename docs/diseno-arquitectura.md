@@ -244,16 +244,20 @@ sin tocar el `build.gradle` del usuario.
 
 ## 7. Acceso rápido (RF-07)
 
-- Plantillas en `templates-fabric/`, una carpeta por tipo (entidad, bloque, bloque de
-  acción) con un `template.json` (campos que se piden, archivos que genera, dónde se
-  registra) y los archivos con marcadores.
-- El registro se inserta en la clase principal del mod entre marcadores
-  `// idemods:registry begin/end`. Si el usuario los borró, se le muestra el fragmento
-  para pegarlo a mano: nunca se reescribe código suyo a ciegas.
-- **Propuesta para la pregunta abierta**: cada plantilla genera código comentado **más**
-  modelo, *blockstate*, textura de muestra y entradas de `lang` (es/en). Sin eso, el
-  criterio "aparece en el juego" se cumple con un cubo de textura rota, lo que choca con
-  RNF-02.
+- Las plantillas son un módulo aparte (`templates-fabric`, tipo `templates`). Son funciones
+  que generan el código para la versión exacta del proyecto: la API de Minecraft cambia
+  casi en cada versión, y un archivo con marcadores no bastaría.
+- El módulo solo describe el resultado (archivos nuevos, JSON que combinar y llamadas de
+  registro). Lo escribe el núcleo, que nunca sobrescribe archivos y deshace todo si falla.
+- Cada elemento es una clase con su propio `register()`. IDEMods añade una línea al
+  principio del método que inicia el mod. Si no hay un único sitio claro, no toca la clase
+  y muestra el código para pegarlo.
+- Cada plantilla genera código comentado en el idioma del usuario **más** modelo, textura
+  de muestra propia, traducciones (es/en), botín y etiqueta de herramienta.
+- Versiones: todas las estables desde 1.20, de 1.20 a 26.4.1, compiladas una a una. Con
+  1.19 y anteriores se avisa de que no hay plantillas.
+- Cambiar la versión de Minecraft de un mod no actualiza lo ya generado: es código del
+  usuario.
 
 ---
 

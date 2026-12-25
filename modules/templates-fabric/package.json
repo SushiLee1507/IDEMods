@@ -1,0 +1,14 @@
+{
+  "private": true,
+  "name": "idemods-templates-fabric",
+  "version": "0.1.0",
+  "description": "Plantillas de Acceso rápido para Fabric: bloque, bloque de acción y entidad",
+  "type": "module",
+  "devDependencies": {
+    "idemods-module-api": "0.1.0"
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "test": "tsc -b && node --test dist/test/**/*.test.js"
+  }
+}

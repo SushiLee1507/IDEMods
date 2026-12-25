@@ -80,9 +80,9 @@ abierto.
 
 **Entrega**: plantillas de entidad, bloque y bloque de acción.
 
-- Formato `template.json` y motor de marcadores
+- Contrato de módulos de plantillas y escritura segura en el proyecto
 - `templates-fabric`: código comentado, modelo, textura y `lang`
-- Inserción del registro entre marcadores
+- Inserción del registro en la clase principal, o código para pegarlo si no está claro
 
 **Hecho cuando**: cada plantilla compila y aparece en el juego sin editar (prueba
 automática de compilación más verificación manual en el juego).
@@ -121,7 +121,7 @@ sección 7).
 
 | Decisión | Cuándo |
 |---|---|
-| Contenido de las plantillas (propuesta: código + recursos) | Antes de M5 |
+| Contenido de las plantillas | Decidido en M5: código + recursos |
 | Recarga estructural con JBR: ¿entra en la v1? (propuesta: no, basta el reinicio guiado) | Antes de M6 |
 | Hardware y versiones de Windows mínimos | M6 |
 | Licencia y distribución, certificado de firma | Antes de M6 |

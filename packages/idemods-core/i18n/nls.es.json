@@ -56,7 +56,8 @@
       "build": "Compilar .jar",
       "showLogs": "Mostrar registro del juego",
       "debug": "Depurar Minecraft con el mod",
-      "applyChanges": "Aplicar cambios sin reiniciar"
+      "applyChanges": "Aplicar cambios sin reiniciar",
+      "quickAccess": "Acceso rápido…"
     },
     "logs": {
       "title": "Registro del juego",
@@ -97,7 +98,9 @@
       "debugTitle": "Abrir Minecraft y parar en tus breakpoints",
       "reconnectTitle": "Volver a conectar el depurador con Minecraft",
       "apply": "Aplicar cambios",
-      "applyTitle": "Usar tu código nuevo en el juego abierto, sin reiniciarlo (Ctrl+F9)"
+      "applyTitle": "Usar tu código nuevo en el juego abierto, sin reiniciarlo (Ctrl+F9)",
+      "quickAccess": "Acceso rápido",
+      "quickAccessTitle": "Añadir un bloque, un bloque de acción o una entidad a tu mod"
     },
     "newMod": {
       "title": "Nuevo mod",
@@ -144,7 +147,10 @@
         "notProject": "La carpeta abierta no es un proyecto de IDEMods.",
         "loaderChange": "Cambiar el loader de un proyecto existente todavía no está disponible.",
         "moduleFailed": "No se pudo cargar un módulo de loader. Usa Ayuda > Diagnosticar entorno o reinstala IDEMods.",
-        "unknown": "Algo salió mal: {0}"
+        "unknown": "Algo salió mal: {0}",
+        "elementExists": "Tu mod ya tiene algo con ese ID ({0}). Elige otro ID.",
+        "templatesUnavailable": "No hay plantillas para esta versión de Minecraft. Están disponibles desde la 1.20.",
+        "invalidJson": "El archivo {0} tiene un error de formato. Corrígelo y vuelve a intentarlo."
       }
     },
     "naming": {
@@ -156,7 +162,8 @@
       "reservedPrefix": "Ese comienzo está reservado para Minecraft o los loaders.",
       "badPackage": "Usa palabras en minúscula separadas por puntos, por ejemplo com.tunombre.mimod.",
       "reservedWord": "Contiene una palabra reservada de Java (class, new, int…).",
-      "reservedPackage": "Ese paquete pertenece a Minecraft, a Java o a un loader."
+      "reservedPackage": "Ese paquete pertenece a Minecraft, a Java o a un loader.",
+      "badElementChars": "Usa solo letras minúsculas, números y _."
     },
     "debug": {
       "attachFailed": "El depurador no se pudo conectar. Espera a que el soporte de Java termine de cargar el proyecto y pulsa Depurar otra vez.",
@@ -169,6 +176,20 @@
       "structural": "Estos cambios añaden o quitan métodos, campos o clases base, y Java solo puede cargarlos reiniciando el juego.",
       "notReady": "Minecraft no puede recibir cambios ahora mismo. Espera a que termine de abrirse.",
       "failed": "No se pudieron aplicar los cambios. Reinicia Minecraft para usarlos."
+    },
+    "quickAccess": {
+      "title": "Acceso rápido",
+      "what": "¿Qué quieres añadir?",
+      "name": "Nombre en el juego",
+      "idHint": "Se rellena a partir del nombre. En el juego será {0}.",
+      "create": "Crear {0}",
+      "created": "Se añadió {0} a tu mod ({1} archivos nuevos). Pulsa Ejecutar y búscalo en el menú creativo.",
+      "manualTitle": "Un último paso",
+      "manualDone": "Listo",
+      "manualIntro": "Los archivos se crearon, pero IDEMods no encontró un sitio claro donde registrarlos y prefirió no tocar tu código. Añade esto:",
+      "manualWhere": "En {0}, dentro de {1}():",
+      "manualWhereUnknown": "En la clase que inicia tu mod:",
+      "copy": "Copiar"
     }
   }
 }

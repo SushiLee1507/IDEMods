@@ -1,12 +1,12 @@
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import type {
-    DependencySet, GameVersion, LoaderModule, LocalizedText, ModuleContext, NewModSpec
+    CodeLayout, DependencySet, GameVersion, LoaderModule, LocalizedText, ModuleContext, NewModSpec
 } from 'idemods-module-api';
 import {
     buildGradle, classNameFor, clientClass, fabricModJson, GITIGNORE, gradleProperties, mainClass, settingsGradle, wrapperProperties
 } from './generate.js';
-import { applyFabricDependencies, entry, readFabricProject } from './project.js';
+import { applyFabricDependencies, entry, fabricCodeLayout, readFabricProject } from './project.js';
 import {
     fallbackJavaVersion, isSupportedGameVersion, isUnobfuscated, parseMavenVersions, pickFabricApi, supportsSplitSources, versionParts
 } from './versions.js';
@@ -145,6 +145,10 @@ class FabricLoader implements LoaderModule {
         if (supportsSplitSources(deps.minecraft)) {
             await write(path.join('src', 'client', 'java', ...packagePath, 'client', `${className}Client.java`), clientClass(spec));
         }
+    }
+
+    codeLayout(projectDir: string): Promise<CodeLayout | undefined> {
+        return fabricCodeLayout(projectDir);
     }
 
     readProject(projectDir: string): ReturnType<LoaderModule['readProject']> {

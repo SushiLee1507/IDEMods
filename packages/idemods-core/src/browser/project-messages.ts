@@ -17,6 +17,12 @@ export function projectErrorMessage(error: ServiceError): string {
             return nls.localize('idemods/project/error/loaderChange', 'Changing the loader of an existing project is not available yet.');
         case 'MODULE_FAILED':
             return nls.localize('idemods/project/error/moduleFailed', 'A loader module failed to load. Run Help > Diagnose environment or reinstall IDEMods.');
+        case 'ELEMENT_EXISTS':
+            return nls.localize('idemods/project/error/elementExists', 'Your mod already has something with that ID ({0}). Choose another ID.', String(error.detail?.file ?? ''));
+        case 'TEMPLATES_UNAVAILABLE':
+            return nls.localize('idemods/project/error/templatesUnavailable', 'There are no templates for this Minecraft version. They are available from 1.20 onwards.');
+        case 'INVALID_PROJECT_JSON':
+            return nls.localize('idemods/project/error/invalidJson', 'The file {0} has a formatting error. Fix it and try again.', String(error.detail?.file ?? ''));
         case 'UNKNOWN':
             return nls.localize('idemods/project/error/unknown', 'Something went wrong: {0}', error.message);
         default:
@@ -34,6 +40,8 @@ export function namingProblemMessage(problem: NamingProblem): string {
             return nls.localize('idemods/naming/tooLong', 'Use 64 characters or fewer.');
         case 'BAD_FIRST_CHAR':
             return nls.localize('idemods/naming/badFirstChar', 'It must start with a lowercase letter (a-z).');
+        case 'BAD_ELEMENT_CHARS':
+            return nls.localize('idemods/naming/badElementChars', 'Use only lowercase letters, numbers and _.');
         case 'BAD_CHARS':
             return nls.localize('idemods/naming/badChars', 'Use only lowercase letters, numbers, - and _.');
         case 'RESERVED_PREFIX':

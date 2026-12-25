@@ -4,7 +4,10 @@ export type ProjectErrorCode =
     | 'UNKNOWN_LOADER'
     | 'NOT_A_PROJECT'
     | 'LOADER_CHANGE_UNSUPPORTED'
-    | 'MODULE_FAILED';
+    | 'MODULE_FAILED'
+    | 'TEMPLATES_UNAVAILABLE'
+    | 'ELEMENT_EXISTS'
+    | 'INVALID_PROJECT_JSON';
 
 export class ProjectError extends Error {
     constructor(readonly code: ProjectErrorCode, message: string, readonly detail: Record<string, unknown> = {}, options?: { cause?: unknown }) {

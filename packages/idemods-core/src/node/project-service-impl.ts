@@ -3,11 +3,11 @@ import os from 'node:os';
 import path from 'node:path';
 import { FileUri } from '@theia/core/lib/common/file-uri';
 import { inject, injectable } from '@theia/core/shared/inversify';
-import { DependencySet, GameVersion, NewModSpec } from 'idemods-module-api';
-import { ProjectError, ProjectInfo, ProjectManager } from 'idemods-projects';
+import { DependencySet, GameVersion, NewModSpec, QuickTemplate } from 'idemods-module-api';
+import { ProjectError, ProjectInfo, ProjectManager, QuickAccess } from 'idemods-projects';
 import { ToolchainError, ToolchainManager } from 'idemods-toolchain';
 import {
-    ChangePlanDto, LoaderInfoDto, ProjectInfoDto, ProjectService, Result, ServiceError
+    ChangePlanDto, CreatedElementDto, LoaderInfoDto, NewElementDto, ProjectInfoDto, ProjectService, Result, ServiceError
 } from '../common/project-protocol.js';
 import { IdeModsToolchainManager } from './toolchain-service-impl.js';
 
@@ -59,6 +59,21 @@ export class ProjectServiceImpl implements ProjectService {
 
     applyChange(uri: string, loader: string, minecraftVersion: string): Promise<Result<ProjectInfoDto>> {
         return attempt(async () => this.toDto(await this.projects.applyChange(FileUri.fsPath(uri), loader, minecraftVersion)));
+    }
+
+    listTemplates(uri: string): Promise<Result<QuickTemplate[]>> {
+        return attempt(() => new QuickAccess(this.projects).listTemplates(FileUri.fsPath(uri)));
+    }
+
+    createElement(uri: string, element: NewElementDto): Promise<Result<CreatedElementDto>> {
+        return attempt(async () => {
+            const result = await new QuickAccess(this.projects).create(FileUri.fsPath(uri), element);
+            return {
+                openUri: FileUri.create(result.open).toString(),
+                fileCount: result.created.length,
+                manualSteps: result.manualSteps
+            };
+        });
     }
 
     async defaultProjectsFolder(): Promise<string> {

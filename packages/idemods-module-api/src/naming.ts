@@ -10,6 +10,7 @@ export type NamingProblem =
     | 'TOO_LONG'
     | 'BAD_FIRST_CHAR'
     | 'BAD_CHARS'
+    | 'BAD_ELEMENT_CHARS'
     | 'RESERVED_PREFIX'
     | 'BAD_PACKAGE'
     | 'RESERVED_WORD'
@@ -91,4 +92,26 @@ export function suggestClassName(modId: string): string {
         .join('');
     const safe = /^[0-9]/.test(pascal) ? `Mod${pascal}` : pascal;
     return safe || 'MyMod';
+}
+
+/** `Bloque de Rubí` → `bloque_de_rubi` (ID de un bloque, entidad…). */
+export function suggestElementId(name: string): string {
+    return suggestModId(name).replace(/-+/g, '_');
+}
+
+export function elementIdProblems(id: string): NamingProblem[] {
+    if (!id) {
+        return ['EMPTY'];
+    }
+    const problems: NamingProblem[] = [];
+    if (id.length > 64) {
+        problems.push('TOO_LONG');
+    }
+    if (!/^[a-z]/.test(id)) {
+        problems.push('BAD_FIRST_CHAR');
+    }
+    if (!/^[a-z0-9_]*$/.test(id.slice(1))) {
+        problems.push('BAD_ELEMENT_CHARS');
+    }
+    return problems;
 }

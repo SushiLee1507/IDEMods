@@ -1,6 +1,7 @@
 import { Command } from '@theia/core/lib/common/command';
 
 export const IdeModsProjectCommands = {
+    QUICK_ACCESS: Command.toLocalizedCommand({ id: 'idemods.project.quickAccess', category: 'IDEMods', label: 'Quick access…' }, 'idemods/command/quickAccess'),
     NEW_MOD: Command.toLocalizedCommand({ id: 'idemods.project.new', category: 'IDEMods', label: 'New mod…' }, 'idemods/command/newMod'),
     CHANGE_VERSION: Command.toLocalizedCommand(
         { id: 'idemods.project.changeVersion', category: 'IDEMods', label: 'Change Minecraft version…' }, 'idemods/command/changeVersion'),

@@ -1,7 +1,7 @@
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { LoaderModule, MODULE_API_VERSION, ModuleContext, ModuleManifest } from 'idemods-module-api';
+import { LoaderModule, MODULE_API_VERSION, ModuleContext, ModuleManifest, TemplateModule } from 'idemods-module-api';
 import { ProjectError } from './errors.js';
 
 export interface DiscoveredModule {
@@ -34,6 +34,8 @@ const LOADER_METHODS: Array<keyof LoaderModule> = [
     'listGameVersions', 'resolveDependencies', 'compatibilityWarnings', 'createProject', 'readProject', 'applyDependencies'
 ];
 
+const TEMPLATE_METHODS: Array<keyof TemplateModule> = ['listTemplates', 'generate'];
+
 /**
  * Descubre y carga módulos en tiempo de ejecución (RF-17, RNF-04). El núcleo no
  * conoce ningún loader concreto: todo llega por aquí.
@@ -44,6 +46,7 @@ const LOADER_METHODS: Array<keyof LoaderModule> = [
 export class ModuleHost {
     protected discovered: Promise<{ modules: DiscoveredModule[]; problems: ModuleLoadProblem[] }> | undefined;
     protected readonly loaders = new Map<string, Promise<LoaderModule>>();
+    protected readonly templates = new Map<string, Promise<TemplateModule>>();
 
     constructor(protected readonly options: ModuleHostOptions) { }
 
@@ -56,6 +59,7 @@ export class ModuleHost {
     refresh(): void {
         this.discovered = undefined;
         this.loaders.clear();
+        this.templates.clear();
     }
 
     async listLoaders(): Promise<LoaderInfo[]> {
@@ -81,22 +85,52 @@ export class ModuleHost {
         if (!module) {
             throw new ProjectError('UNKNOWN_LOADER', `No hay ningún módulo instalado para el loader "${loaderId}"`, { loaderId });
         }
-        const entry = path.resolve(module.dir, module.manifest.main);
-        let exported: { activate?: (context: ModuleContext) => LoaderModule | Promise<LoaderModule> };
+        const loader = await this.activate(module, LOADER_METHODS);
+        if (!loader.tasks) {
+            throw new ProjectError('MODULE_FAILED', `El módulo ${module.manifest.id} no implementa: tasks`, { moduleId: module.manifest.id });
+        }
+        return loader;
+    }
+
+    /** Módulos de plantillas para un loader. Uno que falle no impide usar los demás. */
+    async getTemplateModules(loaderId: string): Promise<TemplateModule[]> {
+        const { modules } = await this.discover();
+        const loaded = await Promise.allSettled(modules
+            .filter(m => m.manifest.kind === 'templates' && m.manifest.loaders?.includes(loaderId))
+            .map(m => {
+                let templates = this.templates.get(m.manifest.id);
+                if (!templates) {
+                    templates = this.activate(m, TEMPLATE_METHODS);
+                    this.templates.set(m.manifest.id, templates);
+                }
+                return templates;
+            }));
+        const failed = loaded.find(r => r.status === 'rejected');
+        const ok = loaded.flatMap(r => r.status === 'fulfilled' ? [r.value] : []);
+        if (!ok.length && failed) {
+            throw failed.reason;
+        }
+        return ok;
+    }
+
+    protected async activate<T extends object>(module: DiscoveredModule, methods: Array<keyof T>): Promise<T> {
+        const { id, main } = module.manifest;
+        const entry = path.resolve(module.dir, main);
+        let exported: { activate?: (context: ModuleContext) => T | Promise<T> };
         try {
             exported = await import(pathToFileURL(entry).href);
         } catch (error) {
-            throw new ProjectError('MODULE_FAILED', `No se pudo cargar el módulo ${module.manifest.id}: ${(error as Error).message}`, { moduleId: module.manifest.id }, { cause: error });
+            throw new ProjectError('MODULE_FAILED', `No se pudo cargar el módulo ${id}: ${(error as Error).message}`, { moduleId: id }, { cause: error });
         }
         if (typeof exported.activate !== 'function') {
-            throw new ProjectError('MODULE_FAILED', `El módulo ${module.manifest.id} no exporta activate()`, { moduleId: module.manifest.id });
+            throw new ProjectError('MODULE_FAILED', `El módulo ${id} no exporta activate()`, { moduleId: id });
         }
-        const loader = await exported.activate(this.options.createContext(module));
-        const missing = LOADER_METHODS.filter(method => typeof loader?.[method] !== 'function');
-        if (missing.length || !loader.tasks) {
-            throw new ProjectError('MODULE_FAILED', `El módulo ${module.manifest.id} no implementa: ${missing.join(', ') || 'tasks'}`, { moduleId: module.manifest.id });
+        const activated = await exported.activate(this.options.createContext(module));
+        const missing = methods.filter(method => typeof activated?.[method] !== 'function');
+        if (missing.length) {
+            throw new ProjectError('MODULE_FAILED', `El módulo ${id} no implementa: ${missing.join(', ')}`, { moduleId: id });
         }
-        return loader;
+        return activated;
     }
 
     protected async doDiscover(): Promise<{ modules: DiscoveredModule[]; problems: ModuleLoadProblem[] }> {
@@ -156,6 +190,9 @@ async function readManifest(dir: string): Promise<ModuleManifest | string | unde
     }
     if (manifest.kind === 'loader' && !manifest.loader) {
         return 'Un módulo de tipo loader debe indicar "loader"';
+    }
+    if (manifest.kind === 'templates' && !manifest.loaders?.length) {
+        return 'Un módulo de plantillas debe indicar "loaders"';
     }
     return manifest as ModuleManifest;
 }

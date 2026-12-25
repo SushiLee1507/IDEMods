@@ -159,7 +159,7 @@ export class ProjectManager {
         return this.requireProject(dir);
     }
 
-    protected async requireProject(dir: string): Promise<ProjectInfo> {
+    async requireProject(dir: string): Promise<ProjectInfo> {
         const info = await this.readProject(dir);
         if (!info) {
             throw new ProjectError('NOT_A_PROJECT', `${dir} no es un proyecto de IDEMods`, { dir });

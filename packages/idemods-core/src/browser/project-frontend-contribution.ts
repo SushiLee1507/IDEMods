@@ -1,19 +1,22 @@
 import { BoxLayout } from '@theia/core/shared/@lumino/widgets';
-import { CommonMenus, FrontendApplication, FrontendApplicationContribution } from '@theia/core/lib/browser';
-import { CommandContribution, CommandRegistry } from '@theia/core/lib/common/command';
+import { ClipboardService } from '@theia/core/lib/browser/clipboard-service';
+import { ApplicationShell, CommonMenus, FrontendApplication, FrontendApplicationContribution } from '@theia/core/lib/browser';
+import { CommandContribution, CommandRegistry, CommandService } from '@theia/core/lib/common/command';
 import { MenuContribution, MenuModelRegistry } from '@theia/core/lib/common/menu';
 import { MessageService } from '@theia/core/lib/common/message-service';
 import { nls } from '@theia/core/lib/common/nls';
 import { QuickInputService, QuickPickItem } from '@theia/core/lib/common/quick-pick-service';
 import URI from '@theia/core/lib/common/uri';
 import { inject, injectable } from '@theia/core/shared/inversify';
+import { EditorManager } from '@theia/editor/lib/browser/editor-manager';
 import { FileDialogService } from '@theia/filesystem/lib/browser/file-dialog/file-dialog-service';
 import { WorkspaceService } from '@theia/workspace/lib/browser/workspace-service';
 import { ProjectInfoDto, ProjectService } from '../common/project-protocol.js';
 import { ChangePlanDialog } from './change-plan-dialog.js';
 import { IdeModsToolbarWidget } from './idemods-toolbar-widget.js';
 import { NewModDialog } from './new-mod-dialog.js';
-import { IdeModsProjectCommands } from './project-commands.js';
+import { ManualStepsDialog, QuickAccessDialog } from './quick-access-dialog.js';
+import { IdeModsGameCommands, IdeModsProjectCommands } from './project-commands.js';
 import { projectErrorMessage } from './project-messages.js';
 import { ProjectStateService } from './project-state.js';
 
@@ -30,6 +33,11 @@ export class ProjectFrontendContribution implements FrontendApplicationContribut
     @inject(MessageService) protected readonly messages!: MessageService;
     @inject(IdeModsToolbarWidget) protected readonly toolbar!: IdeModsToolbarWidget;
 
+    @inject(ApplicationShell) protected readonly shell!: ApplicationShell;
+    @inject(EditorManager) protected readonly editors!: EditorManager;
+    @inject(ClipboardService) protected readonly clipboard!: ClipboardService;
+    @inject(CommandService) protected readonly commands!: CommandService;
+
     onStart(app: FrontendApplication): void {
         // Fila propia bajo el menú: dentro del área 'top' desplazaría el menú y taparía el título.
         BoxLayout.setStretch(this.toolbar, 0);
@@ -40,6 +48,10 @@ export class ProjectFrontendContribution implements FrontendApplicationContribut
         registry.registerCommand(IdeModsProjectCommands.NEW_MOD, { execute: () => this.newMod() });
         registry.registerCommand(IdeModsProjectCommands.CHANGE_VERSION, {
             execute: () => this.changeVersion(),
+            isEnabled: () => !!this.state.project
+        });
+        registry.registerCommand(IdeModsProjectCommands.QUICK_ACCESS, {
+            execute: () => this.quickAccess(),
             isEnabled: () => !!this.state.project
         });
         registry.registerCommand(IdeModsProjectCommands.CHANGE_LOADER, {
@@ -54,6 +66,44 @@ export class ProjectFrontendContribution implements FrontendApplicationContribut
             label: IdeModsProjectCommands.NEW_MOD.label,
             order: '0'
         });
+        menus.registerMenuAction([...CommonMenus.FILE, '0_idemods'], {
+            commandId: IdeModsProjectCommands.QUICK_ACCESS.id,
+            label: IdeModsProjectCommands.QUICK_ACCESS.label,
+            order: '1'
+        });
+    }
+
+    /** CU-03: elige una plantilla, le pone nombre y abre el código creado. */
+    async quickAccess(): Promise<void> {
+        const project = this.state.project;
+        if (!project) {
+            return;
+        }
+        const templates = await this.service.listTemplates(project.uri);
+        if (!templates.ok || !templates.value.length) {
+            this.messages.warn(projectErrorMessage(templates.ok ? { code: 'TEMPLATES_UNAVAILABLE', message: '' } : templates.error));
+            return;
+        }
+        const created = await new QuickAccessDialog(this.service, project, templates.value, () => this.shell.saveAll()).open();
+        if (!created) {
+            return;
+        }
+        const editor = (await this.editors.open(new URI(created.openUri))).editor;
+        // Directo a la clase: los imports del principio no le dicen nada a quien empieza.
+        const lines = editor.document.getText().split('\n');
+        const line = Math.max(0, lines.findIndex(text => text.startsWith('public class ')));
+        editor.cursor = { line, character: 0 };
+        editor.revealPosition({ line, character: 0 }, { vertical: 'center' });
+        if (created.manualSteps.length) {
+            await new ManualStepsDialog(created.manualSteps, this.clipboard).open();
+            return;
+        }
+        const run = nls.localize('idemods/toolbar/run', 'Run');
+        const action = await this.messages.info(nls.localize('idemods/quickAccess/created',
+            '{0} is ready ({1} new files). Press Run to see it in the creative menu.', created.name, created.fileCount), run);
+        if (action === run) {
+            this.commands.executeCommand(IdeModsGameCommands.RUN.id);
+        }
     }
 
     async newMod(): Promise<void> {

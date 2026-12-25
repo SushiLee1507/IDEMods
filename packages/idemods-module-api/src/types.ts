@@ -26,6 +26,8 @@ export interface ModuleManifest {
     apiVersion: number;
     /** Solo módulos `loader`: ID del loader que aporta (`fabric`, `neoforge`…). */
     loader?: string;
+    /** Solo módulos `templates`: loaders para los que sirven sus plantillas. */
+    loaders?: string[];
 }
 
 export interface ModuleLogger {
@@ -121,7 +123,81 @@ export interface LoaderModule {
     readProject(projectDir: string): Promise<ProjectSnapshot | undefined>;
     applyDependencies(projectDir: string, dependencies: DependencySet): Promise<void>;
     tasks: GradleTasks;
+    /** Dónde va el código que genera Acceso rápido; sin esto, el loader no lo admite. */
+    codeLayout?(projectDir: string): Promise<CodeLayout | undefined>;
 }
 
 /** Lo que exporta el JavaScript de entrada de un módulo de tipo `loader`. */
 export type LoaderActivate = (context: ModuleContext) => LoaderModule | Promise<LoaderModule>;
+
+/** Método de una clase del usuario desde el que se registra lo que crea Acceso rápido. */
+export interface EntryPoint {
+    /** Archivo .java, relativo al proyecto. */
+    file: string;
+    method: string;
+}
+
+/** Carpetas (relativas al proyecto, con `/`) y clases donde encajan las plantillas. */
+export interface CodeLayout {
+    packageName: string;
+    java: string;
+    /** Igual que `java` si el proyecto no separa el código de cliente. */
+    clientJava: string;
+    resources: string;
+    main?: EntryPoint;
+    client?: EntryPoint;
+}
+
+/** Plantilla de Acceso rápido (RF-07). */
+export interface QuickTemplate {
+    id: string;
+    name: LocalizedText;
+    description: LocalizedText;
+    /** Nombre de ejemplo para el formulario. */
+    example: LocalizedText;
+    /** Icono de la fuente Codicons, por ejemplo `symbol-method`. */
+    icon: string;
+}
+
+export interface TemplateRequest {
+    templateId: string;
+    minecraftVersion: string;
+    modId: string;
+    layout: CodeLayout;
+    /** Nombre visible en el juego, por ejemplo `Bloque de Rubí`. */
+    name: string;
+    /** ID dentro del mod, por ejemplo `bloque_de_rubi`. */
+    elementId: string;
+    /** `BloqueDeRubi`; cada plantilla le añade su sufijo. */
+    className: string;
+    /** Idioma de los comentarios del código (`es`, `en`…). */
+    locale: string;
+}
+
+export interface RegistrationCall {
+    where: 'main' | 'client';
+    /** Clase que hay que importar. */
+    className: string;
+    /** Instrucción, por ejemplo `RubiBlock.register();`. */
+    statement: string;
+}
+
+export interface TemplateOutput {
+    /** Archivos nuevos (rutas relativas al proyecto). Nunca sobrescriben los existentes. */
+    files: Array<{ path: string; content: string | Uint8Array }>;
+    /** JSON que se combinan con los del proyecto (traducciones, etiquetas). */
+    mergeJson: Array<{ path: string; value: Record<string, unknown> }>;
+    calls: RegistrationCall[];
+    /** Archivo que se abre al terminar. */
+    open: string;
+}
+
+export interface TemplateModule {
+    id: string;
+    /** Vacío si no hay plantillas para esa versión de Minecraft. */
+    listTemplates(minecraftVersion: string): QuickTemplate[];
+    generate(request: TemplateRequest): TemplateOutput;
+}
+
+/** Lo que exporta el JavaScript de entrada de un módulo de tipo `templates`. */
+export type TemplatesActivate = (context: ModuleContext) => TemplateModule | Promise<TemplateModule>;

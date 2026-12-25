@@ -89,6 +89,10 @@ export class IdeModsToolbarWidget extends ReactWidget {
             <span style={{ opacity: 0.7, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {project.name} · Java {project.dependencies.java}
             </span>
+            <button className='theia-button secondary' style={chip} onClick={() => this.run(IdeModsProjectCommands.QUICK_ACCESS.id)}
+                title={nls.localize('idemods/toolbar/quickAccessTitle', 'Add a block, an action block or an entity to your mod')}>
+                <span className='codicon codicon-add' /> {nls.localize('idemods/toolbar/quickAccess', 'Quick access')}
+            </button>
             <span style={{ flex: 1 }} />
             {running
                 ? <button className='theia-button' style={chip} onClick={() => this.run(IdeModsGameCommands.STOP.id)}

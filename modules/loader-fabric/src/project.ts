@@ -1,6 +1,6 @@
 import fsp from 'node:fs/promises';
 import path from 'node:path';
-import type { DependencyEntry, DependencySet, ProjectSnapshot } from 'idemods-module-api';
+import type { CodeLayout, DependencyEntry, DependencySet, EntryPoint, ProjectSnapshot } from 'idemods-module-api';
 import { dep, javaCompatibility, loomPluginId, wrapperProperties } from './generate.js';
 import { fallbackJavaVersion, isUnobfuscated } from './versions.js';
 
@@ -185,4 +185,43 @@ export async function applyFabricDependencies(dir: string, deps: DependencySet, 
             // fabric.mod.json con errores: se deja como está; el build avisará.
         }
     }
+}
+
+/** Lee de fabric.mod.json qué clases inicializan el mod y dónde está su código. */
+export async function fabricCodeLayout(dir: string): Promise<CodeLayout | undefined> {
+    let entrypoints: Record<string, unknown>;
+    try {
+        entrypoints = JSON.parse(await readText(path.join(dir, 'src', 'main', 'resources', 'fabric.mod.json')) ?? '').entrypoints ?? {};
+    } catch {
+        return undefined;
+    }
+    const classOf = (key: string): string | undefined => {
+        const first = Array.isArray(entrypoints[key]) ? (entrypoints[key] as unknown[])[0] : undefined;
+        const value = typeof first === 'string' ? first : (first as { value?: unknown } | undefined)?.value;
+        return typeof value === 'string' && /^[\w.]+$/.test(value) ? value : undefined;
+    };
+    const exists = (relative: string): Promise<boolean> => fsp.access(path.join(dir, relative)).then(() => true, () => false);
+    const java = 'src/main/java';
+    const clientJava = await exists('src/client') ? 'src/client/java' : java;
+    const find = async (className: string | undefined, method: string): Promise<EntryPoint | undefined> => {
+        for (const root of className ? [java, clientJava] : []) {
+            const file = `${root}/${className!.split('.').join('/')}.java`;
+            if (await exists(file)) {
+                return { file, method };
+            }
+        }
+        return undefined;
+    };
+    const mainClass = classOf('main');
+    if (!mainClass?.includes('.')) {
+        return undefined;
+    }
+    return {
+        packageName: mainClass.split('.').slice(0, -1).join('.'),
+        java,
+        clientJava,
+        resources: 'src/main/resources',
+        main: await find(mainClass, 'onInitialize'),
+        client: await find(classOf('client'), 'onInitializeClient')
+    };
 }

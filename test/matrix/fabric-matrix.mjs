@@ -1,6 +1,7 @@
 /**
- * Prueba de matriz (RF-02, RF-03): para Fabric, crea un proyecto en una versión
- * antigua, una intermedia y la última, y comprueba que `gradlew build` genera el .jar.
+ * Prueba de matriz (RF-02, RF-03, RF-07): para Fabric, crea un proyecto en una versión
+ * antigua, una intermedia y la última, le añade todas las plantillas de Acceso rápido
+ * y comprueba que `gradlew build` genera el .jar sin editar nada.
  *
  *   npm run test:matrix
  *   npm run test:matrix -- 1.20.1 26.3     (versiones concretas)
@@ -13,7 +14,7 @@ import fsp from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createModuleContextFactory, ModuleHost, ProjectManager } from 'idemods-projects';
+import { createModuleContextFactory, ModuleHost, ProjectManager, QuickAccess } from 'idemods-projects';
 import { ToolchainManager } from 'idemods-toolchain';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -67,6 +68,15 @@ for (const version of versions) {
             minecraftVersion: version
         }, work);
         row.java = String(info.dependencies.java);
+        const quickAccess = new QuickAccess(projects);
+        for (const template of await quickAccess.listTemplates(info.dir)) {
+            const { manualSteps } = await quickAccess.create(info.dir, {
+                templateId: template.id, name: template.example.es, elementId: `prueba_${template.id.replace(/-/g, '_')}`, locale: 'es'
+            });
+            if (manualSteps.length) {
+                throw new Error(`La plantilla ${template.id} no se registró sola`);
+            }
+        }
         console.log(`[${version}] proyecto creado (Java ${info.dependencies.java}); compilando…`);
         const logFile = path.join(work, `build-${slug}.log`);
         const code = await gradle(info.dir, ['build', '--no-daemon', '--stacktrace'], logFile);

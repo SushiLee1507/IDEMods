@@ -1,0 +1,9 @@
+{
+  "id": "templates-fabric",
+  "version": "0.1.0",
+  "kind": "templates",
+  "loaders": ["fabric"],
+  "displayName": "Plantillas de Fabric",
+  "main": "dist/src/index.js",
+  "apiVersion": 1
+}
