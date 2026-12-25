@@ -118,13 +118,23 @@ describe('ejecución de Gradle', () => {
 
     test('pasa cada línea de salida y el código de salida', async () => {
         const dir = await fakeGradle({
-            windows: 'echo hola %1\r\necho Picked up JAVA_TOOL_OPTIONS: x 1>&2\r\necho adios 1>&2\r\nexit /b 3',
+            windows: 'echo hola %~1\r\necho Picked up JAVA_TOOL_OPTIONS: x 1>&2\r\necho adios 1>&2\r\nexit /b 3',
             posix: 'echo "hola $1"\necho "Picked up JAVA_TOOL_OPTIONS: x" >&2\necho adios >&2\nexit 3'
         });
         const lines: string[] = [];
         const run = runGradle({ projectDir: dir, args: ['build'], env: process.env, onLine: line => lines.push(line) });
         assert.equal(await run.done, 3);
         assert.deepEqual(lines.map(l => l.trim()).sort(), ['adios', 'hola build']);
+    });
+
+    test('admite espacios y símbolos en las rutas y los argumentos', async () => {
+        const base = await fakeGradle({ windows: 'echo [%~1] [%~2]', posix: 'echo "[$1] [$2]"' });
+        const dir = path.join(path.dirname(base), `${path.basename(base)} José & (Ana)`);
+        await fsp.rename(base, dir);
+        const lines: string[] = [];
+        const run = runGradle({ projectDir: dir, args: ['--init-script', 'C:\\Users\\Ana y Leo\\x.gradle'], env: process.env, onLine: line => lines.push(line.trim()) });
+        assert.equal(await run.done, 0);
+        assert.deepEqual(lines, ['[--init-script] [C:\\Users\\Ana y Leo\\x.gradle]']);
     });
 
     test('stop() detiene Gradle y sus procesos hijos', async () => {

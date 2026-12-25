@@ -12,7 +12,7 @@ export default tseslint.config(
             'applications/*/esbuild.mjs',
             '.browser_modules/**',
             'plugins/**',
-            'dist/**'
+            '**/dist/**'
         ]
     },
     js.configs.recommended,

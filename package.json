@@ -19,6 +19,7 @@
     "test:run": "npm run build -w idemods-projects && npm run build -w idemods-loader-fabric && node test/integration/run-client.mjs",
     "rebuild": "npm run rebuild -w idemods-electron",
     "download:plugins": "npm run download:plugins -w idemods-electron",
+    "package": "npm run build && npm run package -w idemods-electron",
     "start": "npm run start -w idemods-electron",
     "watch": "npm run watch -w idemods-core",
     "lint": "eslint .",

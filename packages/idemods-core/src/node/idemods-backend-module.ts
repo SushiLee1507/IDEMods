@@ -19,15 +19,15 @@ import { IdeModsToolchainManager, ToolchainServiceImpl } from './toolchain-servi
  * Carpetas de módulos por prioridad:
  * 1. IDEMODS_MODULES_PATH (desarrollo de módulos),
  * 2. %LOCALAPPDATA%\IDEMods\modules (módulos instalados o actualizados),
- * 3. los incluidos con la app (en desarrollo, `modules/` del repositorio).
+ * 3. los incluidos con la app (en desarrollo, `modules/` del repositorio; instalada, los
+ *    que indica scripts/main.mjs).
  */
 function moduleSearchPaths(projectPath: string): string[] {
     const extra = (process.env.IDEMODS_MODULES_PATH ?? '').split(path.delimiter).filter(Boolean);
     return [
         ...extra,
         path.join(defaultHome(), 'modules'),
-        path.join(projectPath, 'modules'),
-        path.resolve(projectPath, '..', '..', 'modules')
+        process.env.IDEMODS_BUNDLED_MODULES ?? path.resolve(projectPath, '..', '..', 'modules')
     ];
 }
 

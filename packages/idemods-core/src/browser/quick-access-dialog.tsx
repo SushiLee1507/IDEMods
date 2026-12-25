@@ -4,6 +4,7 @@ import { ReactDialog } from '@theia/core/lib/browser/dialogs/react-dialog';
 import { nls } from '@theia/core/lib/common/nls';
 import { elementIdProblems, QuickTemplate, suggestElementId } from 'idemods-module-api';
 import { CreatedElementDto, ManualStepDto, ProjectInfoDto, ProjectService, ServiceError } from '../common/project-protocol.js';
+import { IdeModsDialog } from './idemods-dialog.js';
 import { localized, namingProblemMessage, projectErrorMessage } from './project-messages.js';
 
 const field: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 4, marginBottom: 12 };
@@ -13,7 +14,7 @@ const problem: React.CSSProperties = { color: 'var(--theia-errorForeground)', fo
 export type CreatedElement = CreatedElementDto & { name: string };
 
 /** Acceso rápido: elegir qué crear y ponerle nombre (RF-07, CU-03). */
-export class QuickAccessDialog extends ReactDialog<CreatedElement | undefined> {
+export class QuickAccessDialog extends IdeModsDialog<CreatedElement | undefined> {
     protected template: QuickTemplate;
     protected name = '';
     protected elementId = '';
@@ -41,8 +42,11 @@ export class QuickAccessDialog extends ReactDialog<CreatedElement | undefined> {
         return this.result;
     }
 
+    protected canAccept(): boolean {
+        return !this.creating && !!this.name.trim() && elementIdProblems(this.elementId).length === 0;
+    }
+
     protected refresh(): void {
-        this.submitButton.disabled = this.creating || !this.name.trim() || elementIdProblems(this.elementId).length > 0;
         this.submitButton.textContent = this.creating
             ? nls.localize('idemods/newMod/creating', 'Creating…')
             : nls.localize('idemods/quickAccess/create', 'Create {0}', localized(this.template.name).toLowerCase());
@@ -50,7 +54,7 @@ export class QuickAccessDialog extends ReactDialog<CreatedElement | undefined> {
     }
 
     protected override async accept(): Promise<void> {
-        if (this.submitButton.disabled) {
+        if (!this.canAccept()) {
             return;
         }
         this.creating = true;

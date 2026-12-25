@@ -229,7 +229,7 @@ export class ToolchainManager {
         for (const issue of before.issues) {
             switch (issue.code) {
                 case 'GRADLE_HOME_MISSING':
-                    await fsp.mkdir(this.paths.gradleHome, { recursive: true });
+                    await this.ensureGradleHome();
                     break;
                 case 'MANIFEST_CORRUPT':
                 case 'MISSING':
@@ -275,8 +275,23 @@ export class ToolchainManager {
         if (!this.cleanedUp) {
             this.cleanedUp = true;
             await cleanupInterruptedInstalls(this.paths.toolchains);
-            await fsp.mkdir(this.paths.gradleHome, { recursive: true });
+            await this.ensureGradleHome();
         }
+    }
+
+    /**
+     * Carpeta propia de Gradle. Sus procesos en espera se cierran a los 10 minutos: por
+     * defecto aguantan 3 horas ocupando memoria, también los que lanza el editor de Java.
+     */
+    protected async ensureGradleHome(): Promise<void> {
+        await fsp.mkdir(this.paths.gradleHome, { recursive: true });
+        // 'wx': si el usuario ya tiene su configuración, no se toca.
+        await fsp.writeFile(path.join(this.paths.gradleHome, 'gradle.properties'), 'org.gradle.daemon.idletimeout=600000\n', { flag: 'wx' })
+            .catch(error => {
+                if (error.code !== 'EEXIST') {
+                    throw error;
+                }
+            });
     }
 }
 

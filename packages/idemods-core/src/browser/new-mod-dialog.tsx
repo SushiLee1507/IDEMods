@@ -1,5 +1,4 @@
 import React from '@theia/core/shared/react';
-import { ReactDialog } from '@theia/core/lib/browser/dialogs/react-dialog';
 import URI from '@theia/core/lib/common/uri';
 import { nls } from '@theia/core/lib/common/nls';
 import { FileDialogService } from '@theia/filesystem/lib/browser/file-dialog/file-dialog-service';
@@ -7,6 +6,7 @@ import {
     DependencySet, GameVersion, modIdProblems, NamingProblem, packageNameProblems, suggestModId, suggestPackageName
 } from 'idemods-module-api';
 import { LoaderInfoDto, ProjectInfoDto, ProjectService, ServiceError } from '../common/project-protocol.js';
+import { IdeModsDialog } from './idemods-dialog.js';
 import { namingProblemMessage, projectErrorMessage } from './project-messages.js';
 
 const field: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 4, marginBottom: 10 };
@@ -14,7 +14,7 @@ const hint: React.CSSProperties = { opacity: 0.7, fontSize: 'var(--theia-ui-font
 const problem: React.CSSProperties = { color: 'var(--theia-errorForeground)', fontSize: 'var(--theia-ui-font-size0)' };
 
 /** Asistente "Nuevo mod": nombre, ID, loader y versión (RF-05, CU-01 paso 3). */
-export class NewModDialog extends ReactDialog<ProjectInfoDto | undefined> {
+export class NewModDialog extends IdeModsDialog<ProjectInfoDto | undefined> {
     protected name = '';
     protected modId = '';
     protected modIdEdited = false;
@@ -118,9 +118,11 @@ export class NewModDialog extends ReactDialog<ProjectInfoDto | undefined> {
         return result;
     }
 
+    protected canAccept(): boolean {
+        return !this.creating && !!this.dependencies && Object.keys(this.problems()).length === 0 && !!this.parentUri;
+    }
+
     protected refresh(): void {
-        const ready = !this.creating && !!this.dependencies && Object.keys(this.problems()).length === 0 && !!this.parentUri;
-        this.submitButton.disabled = !ready;
         this.submitButton.textContent = this.creating
             ? nls.localize('idemods/newMod/creating', 'Creating…')
             : nls.localize('idemods/newMod/create', 'Create mod');
@@ -162,7 +164,7 @@ export class NewModDialog extends ReactDialog<ProjectInfoDto | undefined> {
 
     protected override async accept(): Promise<void> {
         this.touched = true;
-        if (this.creating || Object.keys(this.problems()).length || !this.dependencies) {
+        if (!this.canAccept()) {
             this.refresh();
             return;
         }

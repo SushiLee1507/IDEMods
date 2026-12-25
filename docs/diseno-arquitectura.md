@@ -160,10 +160,16 @@ el paso que falte o esté corrupto.
 
 ### 4.4 Qué hace el instalador (RF-01)
 
-- El instalador NSIS (electron-builder) instala solo la app, sin pedir permisos de
-  administrador (instalación por usuario).
+- El instalador NSIS (electron-builder) instala solo la app, para el usuario actual, sin
+  preguntas ni permisos de administrador. Pesa unos 230 MB y ocupa 650 MB.
+- Los plugins y los módulos van fuera de `app.asar`; `scripts/main.mjs` indica dónde están.
+- El desinstalador pregunta si borrar también Java, la caché y los ajustes. Los mods del
+  usuario no se tocan nunca. Al actualizar no se pregunta ni se borra nada.
+- `THIRD_PARTY_NOTICES.txt` recoge las licencias de todo lo incluido y se genera en cada
+  empaquetado.
+- Sin certificado, el instalador sale sin firmar y Windows avisa de "editor desconocido".
 - En el primer arranque, una pantalla "Preparando tu entorno" descarga el JDK más
-  reciente y precalienta Gradle con el gestor de 4.3. Es el mismo código que el
+  reciente con el gestor de 4.3. Es el mismo código que el
   diagnóstico, así que reanudar y reparar salen gratis.
 - Los archivos del juego y los mappings los descarga Loom en el primer build del
   proyecto (paso 4 de CU-01), dentro de `gradle-home`.
@@ -309,7 +315,7 @@ sin tocar el `build.gradle` del usuario.
 | Tema | Riesgo / pregunta | Propuesta |
 |---|---|---|
 | Licencias | Theia (EPL-2.0) y redhat.java (EPL-2.0) permiten usarlos en un producto cerrado si no se modifican sus fuentes; si se modifican, esos cambios se publican | Consumir sin forkear; revisar antes de distribuir |
-| Hardware mínimo | JDT LS + Gradle + Minecraft consumen mucha RAM | Mínimo 8 GB, recomendado 16 GB; Windows 10 22H2+ x64. Validar en M6 |
+| Hardware mínimo | JDT LS + Gradle + Minecraft consumen mucha RAM | Mínimo 8 GB, recomendado 16 GB; 4 GB de disco; Windows 10 22H2 o posterior de 64 bits. Medido en M6: 5,6 GB con el editor, Gradle y Minecraft abiertos |
 | Servicios externos | Caída de Mojang, Fabric o Adoptium rompe la instalación | Caché de metadatos y mensajes claros; mirror propio fuera de v1 |
 | Recarga estructural | JBR añade peso y casos raros | Fuera de la v1; reinicio guiado en su lugar (propuesta) |
 | Alcance de loaders | 4 loaders en la v1 multiplican la matriz | Fabric primero, luego Quilt, NeoForge y Forge (M7) |

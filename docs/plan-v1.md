@@ -95,7 +95,8 @@ automática de compilación más verificación manual en el juego).
   (preguntando antes)
 - Medición en una VM con Windows limpio y prueba de usabilidad con 5 personas
   (RNF-01, RNF-02)
-- Fijar el hardware mínimo
+- Fijar el hardware mínimo (hecho: 8 GB, recomendado 16 GB)
+- Pendiente: Windows limpio y las 5 personas, con la guía [prueba-cu01.md](prueba-cu01.md)
 
 **Hecho cuando**: las 5 personas completan CU-01 en 5 minutos o menos de interacción y
 sin documentación externa. **Aquí acaba el corte vertical.**
@@ -123,6 +124,6 @@ sección 7).
 |---|---|
 | Contenido de las plantillas | Decidido en M5: código + recursos |
 | Recarga estructural con JBR: ¿entra en la v1? (propuesta: no, basta el reinicio guiado) | Antes de M6 |
-| Hardware y versiones de Windows mínimos | M6 |
+| Hardware y versiones de Windows mínimos | Decidido en M6: 8 GB de RAM (16 recomendado), Windows 10 22H2 de 64 bits |
 | Licencia y distribución, certificado de firma | Antes de M6 |
 | ¿Lanzar la v1 con Fabric + Quilt y dejar Forge/NeoForge para la 1.1? | Final de M6, con datos reales |

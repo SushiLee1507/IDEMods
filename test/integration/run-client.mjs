@@ -12,7 +12,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-    createModuleContextFactory, createSourceResolver, LogClassifier, ModuleHost, prepareGradle, ProjectManager, runGradle
+    createModuleContextFactory, createSourceResolver, LogClassifier, ModuleHost, prepareGradle, prepareLaunch, ProjectManager, runGradle
 } from 'idemods-projects';
 import { ToolchainManager } from 'idemods-toolchain';
 
@@ -25,7 +25,8 @@ const versions = process.argv.slice(2);
 if (!versions.length) {
     versions.push((await projects.listGameVersions('fabric', false))[0].id);
 }
-const work = await fsp.mkdtemp(path.join(os.tmpdir(), 'idemods-run-'));
+// Con espacio y tilde a propósito: muchos usuarios de Windows los tienen en su carpeta.
+const work = await fsp.mkdtemp(path.join(os.tmpdir(), 'idemods José '));
 const results = [];
 
 for (const version of versions) {
@@ -48,6 +49,7 @@ for (const version of versions) {
             }
         });
         console.log(`[${version}] Gradle con Java ${prepared.gradleJava}, juego con Java ${prepared.gameJava}; lanzando…`);
+        const { env } = await prepareLaunch(toolchains, prepared, info.dir, info.tasks.run);
         const classifier = new LogClassifier(createSourceResolver(info.dir));
         const log = [];
         let handle;
@@ -55,7 +57,7 @@ for (const version of versions) {
             handle = runGradle({
                 projectDir: info.dir,
                 args: [info.tasks.run, ...prepared.args, '--no-daemon'],
-                env: prepared.env,
+                env,
                 onLine: line => {
                     const entry = classifier.classify(line);
                     log.push(`[${entry.level}] ${line}`);

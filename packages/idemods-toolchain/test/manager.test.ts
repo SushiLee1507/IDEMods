@@ -52,6 +52,16 @@ describe('gestor de toolchains', () => {
         assert.equal(server.requests.length, requestsAfterFirst, 'no vuelve a descargar lo que ya está');
     });
 
+    test('los procesos de Gradle no se quedan horas en segundo plano, y no pisa la configuración del usuario', async () => {
+        const manager = await newManager();
+        await manager.ensureJdk(21);
+        const file = path.join(manager.paths.gradleHome, 'gradle.properties');
+        assert.match(await fsp.readFile(file, 'utf8'), /idletimeout=600000/);
+        await fsp.writeFile(file, 'mi=ajuste\n');
+        await manager.ensureJdk(21, undefined, true);
+        assert.equal(await fsp.readFile(file, 'utf8'), 'mi=ajuste\n');
+    });
+
     test('dos peticiones simultáneas comparten una sola descarga', async () => {
         const manager = await newManager();
         await Promise.all([manager.ensureJdk(21), manager.ensureJdk(21)]);

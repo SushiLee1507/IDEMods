@@ -22,6 +22,11 @@
           "java.help.showReleaseNotes": false,
           "java.compile.nullAnalysis.mode": "disabled",
           "java.configuration.checkProjectSettingsExclusions": false
+        },
+        "electron": {
+          "uriScheme": "idemods",
+          "appUserModelId": "dev.idemods.app",
+          "windowOptions": {}
         }
       }
     },
@@ -66,14 +71,18 @@
   },
   "devDependencies": {
     "@theia/cli": "1.77.0",
-    "electron": "44.9.1"
+    "electron": "44.9.1",
+    "electron-builder": "26.18.0"
   },
   "scripts": {
     "build": "theia build --mode production",
     "build:dev": "theia build --mode development",
     "rebuild": "theia rebuild:electron --cacheRoot ../..",
     "download:plugins": "theia download:plugins --rate-limit=15 --parallel=false",
-    "start": "theia start --plugins=local-dir:../../plugins"
+    "start": "theia start --plugins=local-dir:../../plugins",
+    "icon": "electron scripts/render-icon.mjs",
+    "package": "node scripts/third-party-notices.mjs && electron-builder --win --publish never",
+    "package:dir": "node scripts/third-party-notices.mjs && electron-builder --win --dir --publish never"
   },
   "theiaPluginsDir": "../../plugins",
   "theiaPlugins": {
@@ -81,5 +90,6 @@
     "redhat.java": "https://open-vsx.org/api/redhat/java/win32-x64/1.58.0/file/redhat.java-1.58.0@win32-x64.vsix",
     "vscjava.vscode-java-debug": "https://open-vsx.org/api/vscjava/vscode-java-debug/0.60.0/file/vscjava.vscode-java-debug-0.60.0.vsix",
     "MS-CEINTL.vscode-language-pack-es": "https://open-vsx.org/api/MS-CEINTL/vscode-language-pack-es/1.131.0/file/MS-CEINTL.vscode-language-pack-es-1.131.0.vsix"
-  }
+  },
+  "author": "Víctor Lee"
 }

@@ -1,0 +1,61 @@
+appId: dev.idemods.app
+productName: IDEMods
+copyright: Copyright © 2026 Víctor Lee
+# La misma versión de Electron con la que se compilaron los módulos nativos.
+electronDist: ../../node_modules/electron/dist
+npmRebuild: false
+nodeGypRebuild: false
+
+directories:
+  buildResources: resources
+  output: dist
+
+extraMetadata:
+  name: idemods
+  main: scripts/main.mjs
+
+# El código va ya empaquetado en lib/: no hace falta node_modules.
+files:
+  - lib
+  - scripts/main.mjs
+  - "!**/*.map"
+  - "!**/node_modules/**"
+asar: true
+asarUnpack:
+  - "**/lib/backend/native/**"
+  - "**/lib/backend/windows-trash.exe"
+  - "**/lib/backend/shell-integrations/**"
+  - "**/lib/prebuilds/**"
+
+extraResources:
+  - from: ../../plugins
+    to: app/plugins
+  - from: ../../modules
+    to: app/modules
+    filter:
+      - "*/module.json"
+      - "*/package.json"
+      - "*/fabric-meta.json"
+      - "*/dist/src/**/*.js"
+      - "*/templates/**"
+  - from: dist/THIRD_PARTY_NOTICES.txt
+    to: THIRD_PARTY_NOTICES.txt
+
+win:
+  target: nsis
+  icon: resources/icon.png
+
+nsis:
+  # Sin preguntas ni permisos de administrador: se instala para el usuario actual (RF-01).
+  oneClick: true
+  perMachine: false
+  runAfterFinish: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: IDEMods
+  artifactName: IDEMods-Setup-${version}.${ext}
+  include: scripts/installer.nsh
+  installerLanguages: [es_ES, en_US]
+  differentialPackage: false
+
+publish: null

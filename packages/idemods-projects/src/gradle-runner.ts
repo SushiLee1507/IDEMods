@@ -22,6 +22,14 @@ export interface GradleRun {
 const NOISE = /^Picked up JAVA_TOOL_OPTIONS:/;
 
 /**
+ * Entrecomilla un argumento para cmd.exe: la carpeta del usuario puede llevar
+ * espacios, `&` o paréntesis (`C:\\Users\\Ana & Leo`).
+ */
+export function quoteForCmd(argument: string): string {
+    return `"${argument.replace(/"/g, '""')}"`;
+}
+
+/**
  * Lanza el Gradle wrapper del proyecto. Se usa la ruta completa del script porque
  * Windows puede tener desactivada la búsqueda de ejecutables en la carpeta actual.
  */
@@ -35,7 +43,7 @@ export function runGradle(options: GradleRunOptions): GradleRun {
             .filter(Boolean).join(' ')
     };
     const child = isWindows
-        ? spawn(`"${script}"`, options.args, { cwd: options.projectDir, env, shell: true, windowsHide: true })
+        ? spawn([script, ...options.args].map(quoteForCmd).join(' '), { cwd: options.projectDir, env, shell: true, windowsHide: true })
         : spawn(script, options.args, { cwd: options.projectDir, env, detached: true });
 
     const pipe = (stream: NodeJS.ReadableStream, name: 'stdout' | 'stderr'): void => {
@@ -102,7 +110,10 @@ export const COMPILE_TASK = 'idemodsClasses';
  * - con el agente de recarga en caliente (RF-10);
  * - esperando al depurador, si se pulsó Depurar (RF-09);
  * - vigilando a IDEMods: si se cierra o falla, se cierra el juego. En Windows el
- *   backend termina de golpe y no puede hacerlo él mismo.
+ *   backend termina de golpe y no puede hacerlo él mismo;
+ * - aunque la ruta lleve tildes (`C:\\Users\\José`). Las librerías no caben en un comando
+ *   de Windows, y Loom solo las pasa en un archivo si la ruta es ASCII; si no, Gradle
+ *   usa un .jar intermedio con el que Fabric carga sus clases dos veces y falla.
  */
 export const INIT_SCRIPT = `// Generado por IDEMods. No lo edites: se reescribe en cada ejecución.
 def gameJava = System.getenv('IDEMODS_GAME_JAVA_VERSION')
@@ -133,6 +144,20 @@ allprojects {
                         watcher.daemon = true
                         watcher.start()
                     }
+                }
+                def paths = rootDir.absolutePath + gradle.gradleUserHomeDir.absolutePath
+                def java9 = !(gameJava && (gameJava as int) < 9)
+                if (java9 && paths.any { (it as char) > 126 } && it.hasProperty('internalClasspath')) {
+                    def libraries = objects.fileCollection().from(it.internalClasspath.from.toList())
+                    def argFile = new File(temporaryDir, 'classpath.txt')
+                    inputs.files(libraries)
+                    it.internalClasspath.setFrom([])
+                    jvmArgumentProviders.add({
+                        argFile.parentFile.mkdirs()
+                        // El lanzador de Java lee este archivo con la codificación de Windows.
+                        argFile.setText('-cp\\n"' + libraries.asPath.replace('\\\\', '\\\\\\\\') + '"', System.getProperty('sun.jnu.encoding'))
+                        ['@' + argFile.absolutePath]
+                    } as CommandLineArgumentProvider)
                 }
                 if (agent) {
                     jvmArgs('-javaagent:' + agent)

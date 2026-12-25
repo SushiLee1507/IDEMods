@@ -1,14 +1,14 @@
 import React from '@theia/core/shared/react';
-import { ReactDialog } from '@theia/core/lib/browser/dialogs/react-dialog';
 import { nls } from '@theia/core/lib/common/nls';
 import { ChangePlanDto } from '../common/project-protocol.js';
+import { IdeModsDialog } from './idemods-dialog.js';
 import { changeLine, localized } from './project-messages.js';
 
 /**
  * Muestra qué dependencias cambian y los posibles problemas de código antes de
  * aplicar un cambio de versión (RF-04, CU-02 paso 2).
  */
-export class ChangePlanDialog extends ReactDialog<boolean> {
+export class ChangePlanDialog extends IdeModsDialog<boolean> {
     protected confirmed = false;
 
     constructor(protected readonly plan: ChangePlanDto) {
@@ -17,12 +17,15 @@ export class ChangePlanDialog extends ReactDialog<boolean> {
             maxWidth: 560
         });
         this.appendCloseButton(nls.localize('idemods/newMod/cancel', 'Cancel'));
-        const apply = this.appendAcceptButton(nls.localize('idemods/changePlan/apply', 'Apply changes'));
-        apply.disabled = plan.changes.length === 0;
+        this.appendAcceptButton(nls.localize('idemods/changePlan/apply', 'Apply changes'));
     }
 
     get value(): boolean {
         return this.confirmed;
+    }
+
+    protected canAccept(): boolean {
+        return this.plan.changes.length > 0;
     }
 
     protected override async accept(): Promise<void> {

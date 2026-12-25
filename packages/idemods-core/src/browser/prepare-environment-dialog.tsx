@@ -1,14 +1,14 @@
 import React from '@theia/core/shared/react';
-import { ReactDialog } from '@theia/core/lib/browser/dialogs/react-dialog';
 import { nls } from '@theia/core/lib/common/nls';
 import { ToolchainErrorDto, ToolchainProgressDto, ToolchainService } from '../common/toolchain-protocol.js';
+import { IdeModsDialog } from './idemods-dialog.js';
 import { ToolchainClientImpl } from './toolchain-client.js';
 import { errorMessage, phaseMessage, toolchainLabel } from './toolchain-messages.js';
 
 type State = 'running' | 'failed' | 'done';
 
 /** Pantalla de primer arranque: descarga lo necesario sin preguntas técnicas (CU-01, paso 2). */
-export class PrepareEnvironmentDialog extends ReactDialog<boolean> {
+export class PrepareEnvironmentDialog extends IdeModsDialog<boolean> {
     protected state: State = 'running';
     protected progress: ToolchainProgressDto | undefined;
     protected error: ToolchainErrorDto | undefined;
@@ -53,8 +53,13 @@ export class PrepareEnvironmentDialog extends ReactDialog<boolean> {
         }
     }
 
+    protected canAccept(): boolean {
+        return this.state !== 'running';
+    }
+
     protected refreshButton(): void {
-        this.mainButton.disabled = this.state === 'running';
+        // Mientras trabaja no hay nada que reintentar.
+        this.mainButton.style.display = this.state === 'running' ? 'none' : '';
         this.mainButton.textContent = this.state === 'done'
             ? nls.localize('idemods/toolchain/start', 'Start')
             : nls.localize('idemods/toolchain/retry', 'Retry');

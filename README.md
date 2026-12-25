@@ -5,6 +5,7 @@ IDE para crear mods en minecraft
 
 - [Diseño de arquitectura](docs/diseno-arquitectura.md)
 - [Plan de implementación v1](docs/plan-v1.md)
+- [Prueba de usabilidad de CU-01](docs/prueba-cu01.md)
 
 ## Desarrollo
 
@@ -30,6 +31,7 @@ npm start
 | `npm run build` | Igual, en modo producción |
 | `npm run rebuild` | Recompila los módulos nativos para Electron (tras `npm install`) |
 | `npm start` | Abre IDEMods |
+| `npm run package` | Crea el instalador de Windows en `applications/electron/dist/` |
 | `npm test` / `npm run lint` | Pruebas y revisión de estilo |
 | `npm run test:integration` | Descarga real de un JDK y comprueba que el sistema no cambia (~200 MB) |
 | `npm run test:matrix` | Crea y compila proyectos Fabric, con todas las plantillas, en 3 versiones de Minecraft (tarda varios minutos) |

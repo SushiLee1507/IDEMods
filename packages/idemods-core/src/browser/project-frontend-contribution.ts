@@ -5,12 +5,14 @@ import { CommandContribution, CommandRegistry, CommandService } from '@theia/cor
 import { MenuContribution, MenuModelRegistry } from '@theia/core/lib/common/menu';
 import { MessageService } from '@theia/core/lib/common/message-service';
 import { nls } from '@theia/core/lib/common/nls';
+import { PreferenceScope, PreferenceService } from '@theia/core/lib/common/preferences';
 import { QuickInputService, QuickPickItem } from '@theia/core/lib/common/quick-pick-service';
 import URI from '@theia/core/lib/common/uri';
 import { inject, injectable } from '@theia/core/shared/inversify';
 import { EditorManager } from '@theia/editor/lib/browser/editor-manager';
 import { FileDialogService } from '@theia/filesystem/lib/browser/file-dialog/file-dialog-service';
 import { WorkspaceService } from '@theia/workspace/lib/browser/workspace-service';
+import { WORKSPACE_TRUST_TRUSTED_FOLDERS } from '@theia/workspace/lib/common/workspace-trust-preferences';
 import { ProjectInfoDto, ProjectService } from '../common/project-protocol.js';
 import { ChangePlanDialog } from './change-plan-dialog.js';
 import { IdeModsToolbarWidget } from './idemods-toolbar-widget.js';
@@ -33,6 +35,7 @@ export class ProjectFrontendContribution implements FrontendApplicationContribut
     @inject(MessageService) protected readonly messages!: MessageService;
     @inject(IdeModsToolbarWidget) protected readonly toolbar!: IdeModsToolbarWidget;
 
+    @inject(PreferenceService) protected readonly preferences!: PreferenceService;
     @inject(ApplicationShell) protected readonly shell!: ApplicationShell;
     @inject(EditorManager) protected readonly editors!: EditorManager;
     @inject(ClipboardService) protected readonly clipboard!: ClipboardService;
@@ -113,7 +116,16 @@ export class ProjectFrontendContribution implements FrontendApplicationContribut
         const project = await opened;
         if (project) {
             this.messages.info(nls.localize('idemods/project/created', '{0} was created. Opening the project…', project.name));
+            await this.trustFolder(project.uri);
             this.workspace.open(new URI(project.uri), { preserveWindow: true });
+        }
+    }
+
+    /** El mod lo acaba de crear el usuario: preguntarle si confía en su autor solo confunde. */
+    protected async trustFolder(uri: string): Promise<void> {
+        const folders = this.preferences.get<string[]>(WORKSPACE_TRUST_TRUSTED_FOLDERS, []);
+        if (!folders.includes(uri)) {
+            await this.preferences.set(WORKSPACE_TRUST_TRUSTED_FOLDERS, [...folders, uri], PreferenceScope.User);
         }
     }
 

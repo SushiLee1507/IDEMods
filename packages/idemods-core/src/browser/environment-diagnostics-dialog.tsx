@@ -1,14 +1,14 @@
 import React from '@theia/core/shared/react';
-import { ReactDialog } from '@theia/core/lib/browser/dialogs/react-dialog';
 import { nls } from '@theia/core/lib/common/nls';
 import { DiagnosticReportDto, ToolchainErrorDto, ToolchainProgressDto, ToolchainService } from '../common/toolchain-protocol.js';
+import { IdeModsDialog } from './idemods-dialog.js';
 import { ToolchainClientImpl } from './toolchain-client.js';
 import { errorMessage, issueMessage, phaseMessage, toolchainLabel } from './toolchain-messages.js';
 
 type State = 'checking' | 'report' | 'repairing';
 
 /** Diagnóstico del entorno con reparación en un clic (RF-13). */
-export class EnvironmentDiagnosticsDialog extends ReactDialog<void> {
+export class EnvironmentDiagnosticsDialog extends IdeModsDialog<void> {
     protected state: State = 'checking';
     protected report: DiagnosticReportDto | undefined;
     protected error: ToolchainErrorDto | undefined;
@@ -38,7 +38,7 @@ export class EnvironmentDiagnosticsDialog extends ReactDialog<void> {
     }
 
     protected override async accept(): Promise<void> {
-        if (this.state !== 'report' || this.report?.ok) {
+        if (!this.canAccept()) {
             return;
         }
         this.state = 'repairing';
@@ -55,8 +55,11 @@ export class EnvironmentDiagnosticsDialog extends ReactDialog<void> {
         this.refresh();
     }
 
+    protected canAccept(): boolean {
+        return this.state === 'report' && !this.report?.ok;
+    }
+
     protected refresh(): void {
-        this.repairButton.disabled = this.state !== 'report' || !!this.report?.ok;
         this.update();
     }
 

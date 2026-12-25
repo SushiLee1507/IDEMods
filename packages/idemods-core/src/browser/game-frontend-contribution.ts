@@ -4,6 +4,7 @@ import { CommandRegistry } from '@theia/core/lib/common/command';
 import { MessageService } from '@theia/core/lib/common/message-service';
 import { nls } from '@theia/core/lib/common/nls';
 import { inject, injectable } from '@theia/core/shared/inversify';
+import { WorkspaceTrustService } from '@theia/workspace/lib/browser/workspace-trust-service';
 import { GameService } from '../common/game-protocol.js';
 import { ServiceError } from '../common/project-protocol.js';
 import { GameDebugger } from './game-debugger.js';
@@ -22,6 +23,7 @@ function sizeLabel(bytes: number): string {
 export class GameFrontendContribution extends AbstractViewContribution<LogsWidget> implements FrontendApplicationContribution {
 
     @inject(GameService) protected readonly service!: GameService;
+    @inject(WorkspaceTrustService) protected readonly trust!: WorkspaceTrustService;
     @inject(GameDebugger) protected readonly debugger!: GameDebugger;
     @inject(GameStateService) protected readonly game!: GameStateService;
     @inject(ProjectStateService) protected readonly projects!: ProjectStateService;
@@ -70,9 +72,21 @@ export class GameFrontendContribution extends AbstractViewContribution<LogsWidge
         keybindings.registerKeybinding({ command: IdeModsGameCommands.APPLY_CHANGES.id, keybinding: 'ctrlcmd+f9' });
     }
 
+    /**
+     * Antes de lanzar Gradle: se pide confianza si la carpeta es ajena (Gradle ejecuta
+     * código del proyecto) y se guarda lo que se está editando.
+     */
+    protected async prepare(): Promise<boolean> {
+        if (!await this.trust.requestWorkspaceTrust()) {
+            return false;
+        }
+        await this.shell.saveAll();
+        return true;
+    }
+
     async run(): Promise<void> {
         const project = this.projects.project;
-        if (!project) {
+        if (!project || !await this.prepare()) {
             return;
         }
         await this.openView({ activate: false, reveal: true });
@@ -91,7 +105,7 @@ export class GameFrontendContribution extends AbstractViewContribution<LogsWidge
     /** Abre Minecraft y conecta el depurador; el juego espera hasta entonces (RF-09). */
     async debug(): Promise<void> {
         const project = this.projects.project;
-        if (!project) {
+        if (!project || !await this.prepare()) {
             return;
         }
         let port = this.game.state.debugPort;
@@ -166,7 +180,7 @@ export class GameFrontendContribution extends AbstractViewContribution<LogsWidge
 
     async build(): Promise<void> {
         const project = this.projects.project;
-        if (!project) {
+        if (!project || !await this.prepare()) {
             return;
         }
         await this.openView({ activate: false, reveal: true });

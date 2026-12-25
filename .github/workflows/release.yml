@@ -1,0 +1,46 @@
+name: Instalador
+
+# Se lanza a mano o al subir una etiqueta como v0.1.0. Deja el instalador como archivo
+# descargable de la ejecución: publicarlo es una decisión aparte.
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Instalar
+        run: npm ci --no-audit --no-fund
+
+      - name: Módulos nativos para Electron
+        run: npm run rebuild
+
+      - name: Plugins de Java e idioma
+        run: npm run download:plugins
+
+      - name: Compilar y empaquetar
+        run: npm run package
+        env:
+          # Certificado de firma (opcional). Sin él, el instalador sale sin firmar.
+          CSC_LINK: ${{ secrets.WINDOWS_CERTIFICATE }}
+          CSC_KEY_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: IDEMods-Setup
+          path: applications/electron/dist/IDEMods-Setup-*.exe
+          if-no-files-found: error
