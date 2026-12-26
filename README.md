@@ -4,6 +4,7 @@ instalar ni configurar nada a mano.
 
 ## Documentación
 
+- [Guía de uso](docs/guia-de-uso.md)
 - [Diseño de arquitectura](docs/diseno-arquitectura.md)
 - [Plan de implementación v1](docs/plan-v1.md)
 - [Crear un módulo para IDEMods](docs/crear-modulos.md)

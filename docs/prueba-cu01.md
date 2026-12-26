@@ -10,7 +10,7 @@ Un Windows limpio de 64 bits, sin Java ni herramientas de programación. Lo más
 características de Windows", pide reiniciar, y cada vez que se abre empieza de cero.
 Necesita conexión a internet y 8 GB de RAM libres en el equipo.
 
-Copia `IDEMods-Setup-0.1.0.exe` al escritorio. Como no está firmado, Windows puede avisar
+Copia `IDEMods-Setup-1.0.0.exe` al escritorio. Como no está firmado, Windows puede avisar
 de "editor desconocido": **Más información → Ejecutar de todas formas**.
 
 ## Qué se le dice a la persona

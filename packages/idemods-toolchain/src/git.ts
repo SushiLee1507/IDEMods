@@ -159,6 +159,8 @@ export class GitManager {
         await this.git(dir, 'add', '--all');
         if (await exists(path.join(dir, 'gradlew'))) {
             // Windows no guarda el permiso de ejecución que hace falta en Linux y macOS.
+            // En esos sistemas también se cambia en el disco, o Git vería siempre un cambio pendiente.
+            await fsp.chmod(path.join(dir, 'gradlew'), 0o755).catch(() => undefined);
             await this.git(dir, 'update-index', '--chmod=+x', 'gradlew').catch(() => undefined);
         }
         if ((await this.git(dir, 'status', '--porcelain')).trim()) {
