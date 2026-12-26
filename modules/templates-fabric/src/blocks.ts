@@ -4,6 +4,13 @@ import { blockTexture } from './textures.js';
 
 /** Bloque sencillo o, con `action`, un bloque que hace algo con el clic derecho. */
 export function block(c: Context, action: boolean): TemplateOutput {
+    return blockOutput(c, action, c.mojang ? mojangBlock : yarnBlock, 'register();');
+}
+
+export type BlockCode = (c: Context, packageName: string, className: string, action: boolean) => string;
+
+/** Recursos del bloque, iguales en todos los loaders, con el código Java que se indique. */
+export function blockOutput(c: Context, action: boolean, code: BlockCode, registration: string): TemplateOutput {
     const packageName = `${c.layout.packageName}.block`;
     const className = `${c.className}Block`;
     const { resources } = c.layout;
@@ -15,7 +22,7 @@ export function block(c: Context, action: boolean): TemplateOutput {
 
     return {
         files: [
-            { path: open, content: c.mojang ? mojangBlock(c, packageName, className, action) : yarnBlock(c, packageName, className, action) },
+            { path: open, content: code(c, packageName, className, action) },
             { path: `${assets}/textures/block/${c.elementId}.png`, content: blockTexture(id, action) },
             { path: `${assets}/blockstates/${c.elementId}.json`, content: json({ variants: { '': { model: blockModel } } }) },
             { path: `${assets}/models/block/${c.elementId}.json`, content: json({ parent: 'minecraft:block/cube_all', textures: { all: blockModel } }) },
@@ -41,12 +48,12 @@ export function block(c: Context, action: boolean): TemplateOutput {
                 value: { replace: false, values: [id] }
             }
         ],
-        calls: [{ where: 'main', className: `${packageName}.${className}`, statement: `${className}.register();` }],
+        calls: [{ where: 'main', className: `${packageName}.${className}`, statement: `${className}.${registration}` }],
         open
     };
 }
 
-function classDoc(c: Context, action: boolean): string {
+export function classDoc(c: Context, action: boolean): string {
     return `/**
  * ${c.name}${action ? c.t(': hace algo al pulsarlo con el clic derecho.', ': does something when right-clicked.') : '.'}
  *
@@ -56,7 +63,7 @@ function classDoc(c: Context, action: boolean): string {
  */`;
 }
 
-function propertyComments(c: Context): string {
+export function propertyComments(c: Context): string {
     return c.t(
         '\t// Propiedades: color en los mapas, dureza y resistencia a explosiones, y sonido.',
         '\t// Properties: colour on maps, hardness and blast resistance, and sound.');

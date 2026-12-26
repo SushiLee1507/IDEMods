@@ -8,12 +8,15 @@ import { LogsWidget } from './logs-widget.js';
 import { AboutDialog } from '@theia/core/lib/browser/about-dialog';
 import { ServiceConnectionProvider } from '@theia/core/lib/browser/messaging/service-connection-provider';
 import { CommandContribution, MenuContribution } from '@theia/core/lib/common';
+import { GitService, GIT_SERVICE_PATH } from '../common/git-protocol.js';
 import { ProjectService, PROJECT_SERVICE_PATH } from '../common/project-protocol.js';
 import { ToolchainService, TOOLCHAIN_SERVICE_PATH } from '../common/toolchain-protocol.js';
+import { UpdateService, UPDATE_SERVICE_PATH } from '../common/update-protocol.js';
 import { IdeModsAboutDialog } from './idemods-about-dialog.js';
 import { IdeModsToolbarWidget } from './idemods-toolbar-widget.js';
 import { ProjectFrontendContribution } from './project-frontend-contribution.js';
 import { ProjectStateService } from './project-state.js';
+import { SharingFrontendContribution } from './sharing-frontend-contribution.js';
 import { ToolchainClientImpl } from './toolchain-client.js';
 import { ToolchainFrontendContribution } from './toolchain-frontend-contribution.js';
 
@@ -43,6 +46,17 @@ export default new ContainerModule((bind, _unbind, isBound, rebind) => {
     bind(FrontendApplicationContribution).toService(ProjectFrontendContribution);
     bind(CommandContribution).toService(ProjectFrontendContribution);
     bind(MenuContribution).toService(ProjectFrontendContribution);
+
+    bind(GitService).toDynamicValue(ctx =>
+        ServiceConnectionProvider.createProxy<GitService>(ctx.container, GIT_SERVICE_PATH, ctx.container.get(ToolchainClientImpl))
+    ).inSingletonScope();
+    bind(UpdateService).toDynamicValue(ctx =>
+        ServiceConnectionProvider.createProxy<UpdateService>(ctx.container, UPDATE_SERVICE_PATH, ctx.container.get(ToolchainClientImpl))
+    ).inSingletonScope();
+    bind(SharingFrontendContribution).toSelf().inSingletonScope();
+    bind(FrontendApplicationContribution).toService(SharingFrontendContribution);
+    bind(CommandContribution).toService(SharingFrontendContribution);
+    bind(MenuContribution).toService(SharingFrontendContribution);
 
     bind(GameStateService).toSelf().inSingletonScope();
     bind(GameService).toDynamicValue(ctx =>

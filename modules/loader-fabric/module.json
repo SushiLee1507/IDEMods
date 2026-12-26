@@ -1,9 +1,9 @@
 {
   "id": "loader-fabric",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "kind": "loader",
   "loader": "fabric",
   "displayName": "Fabric",
-  "main": "dist/src/index.js",
+  "main": "dist/index.js",
   "apiVersion": 1
 }

@@ -1,25 +1,29 @@
 name: Instalador
 
-# Se lanza a mano o al subir una etiqueta como v0.1.0. Deja el instalador como archivo
-# descargable de la ejecución: publicarlo es una decisión aparte.
+# Se lanza a mano o al subir una etiqueta como v1.0.0. Deja el instalador como archivo
+# descargable de la ejecución. Con una etiqueta crea además un borrador en GitHub Releases:
+# nadie lo ve, ni IDEMods lo ofrece como actualización, hasta que pulses "Publish release".
 on:
   workflow_dispatch:
   push:
     tags: ['v*']
+
+permissions:
+  contents: write
 
 jobs:
   windows:
     runs-on: windows-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
 
@@ -39,8 +43,20 @@ jobs:
           CSC_LINK: ${{ secrets.WINDOWS_CERTIFICATE }}
           CSC_KEY_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: IDEMods-Setup
           path: applications/electron/dist/IDEMods-Setup-*.exe
           if-no-files-found: error
+
+      - name: Borrador de la versión
+        if: github.ref_type == 'tag'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./applications/electron/package.json').version")
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "La etiqueta $GITHUB_REF_NAME no coincide con la versión $version de la app" && exit 1
+          fi
+          gh release create "$GITHUB_REF_NAME" applications/electron/dist/IDEMods-Setup-*.exe --draft --title "IDEMods $version" --generate-notes

@@ -27,6 +27,8 @@ const GAME_LINE = /^\[[\d:.]+\] \[[^\]]*\/(TRACE|DEBUG|INFO|WARN|ERROR|FATAL)\]/
 const JAVAC = /^\s*(\S.*\.java):(\d+): (error|warning|advertencia): /i;
 const FRAME = /^\s+at (?:[\w.-]+\/\/?)?([\w$.]+)\.[\w$<>]+\(([\w$]+\.java):(\d+)\)/;
 const EXCEPTION = /^(?:Caused by: |Exception in thread "[^"]*" )?[a-z][\w$]*(?:\.[\w$]+)+(?:Exception|Error|Throwable)(?::|$)/;
+/** ForgeGradle escribe esta traza siempre que prepara una versión por primera vez: no es un fallo. */
+const HARMLESS = /Stacktrace for Information Only/;
 const CONTINUATION = /^\s+(?:at |\.\.\. \d+ more)|^Caused by: |^\s+Suppressed: /;
 
 export class LogClassifier {
@@ -71,6 +73,9 @@ export class LogClassifier {
         if (CONTINUATION.test(text)) {
             return { text, level: this.inheritedLevel(), source: fallbackSource };
         }
+        if (HARMLESS.test(text)) {
+            return { text, level: 'debug', source: 'gradle' };
+        }
         if (EXCEPTION.test(text.trim())) {
             return { text, level: 'error', source: fallbackSource };
         }
@@ -88,6 +93,6 @@ export class LogClassifier {
 
     /** Las líneas de una traza heredan el nivel de la excepción (normalmente error). */
     protected inheritedLevel(): LogLevel {
-        return this.lastLevel === 'error' || this.lastLevel === 'warn' ? this.lastLevel : 'error';
+        return this.lastLevel === 'info' ? 'error' : this.lastLevel;
     }
 }

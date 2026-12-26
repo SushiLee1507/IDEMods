@@ -3,12 +3,53 @@ import path from 'node:path';
 import { JdkPackage, resolveLatestTemurin } from './adoptium.js';
 import { downloadVerified } from './download.js';
 import { ToolchainError, toToolchainError } from './errors.js';
-import { directoryFingerprint, exists } from './fs-utils.js';
+import { directoryFingerprint, exists, writeFileAtomic } from './fs-utils.js';
 import { cleanupInterruptedInstalls, installArchiveAtomically } from './install.js';
 import { javaHomeOf, runJavaVersion, validateJdk } from './jdk.js';
 import { InstalledToolchain, Manifest, readManifest, writeManifest } from './manifest.js';
 import { javaMajorForMinecraft } from './mojang.js';
 import { IdeModsPaths, resolvePaths } from './paths.js';
+
+const GRADLE_JDK_PATHS = 'org.gradle.java.installations.paths';
+
+/**
+ * ForgeGradle prepara Minecraft en una carpeta compartida sin protegerla: si el editor
+ * importa el proyecto mientras se pulsa Ejecutar, uno de los dos falla. Con este turno,
+ * el segundo espera y aprovecha el trabajo del primero. Windows suelta el turno aunque
+ * el proceso termine de golpe.
+ */
+const FORGE_LOCK_SCRIPT = `// Generado por IDEMods. No lo edites: se reescribe al iniciar.
+import org.gradle.api.services.BuildServiceParameters
+
+abstract class IdemodsForgeTurn implements BuildService<BuildServiceParameters.None>, AutoCloseable {
+    private RandomAccessFile file
+
+    void take(File lock) {
+        if (file == null) {
+            file = new RandomAccessFile(lock, 'rw')
+            if (file.channel.tryLock() == null) {
+                println 'Otro proceso (normalmente el editor) está preparando Minecraft. Esto sigue en cuanto termine. / Another process (usually the editor) is preparing Minecraft. This continues when it finishes.'
+                file.channel.lock()
+            }
+        }
+    }
+
+    // Gradle lo llama al terminar, también si algo falla.
+    void close() {
+        file?.close()
+        file = null
+    }
+}
+
+def turn = gradle.sharedServices.registerIfAbsent('idemodsForgeTurn', IdemodsForgeTurn) {}
+gradle.beforeProject { project ->
+    if (project == project.rootProject && project.buildFile.exists() && project.buildFile.text.contains('net.minecraftforge.gradle')) {
+        turn.get().take(new File(gradle.gradleUserHomeDir, 'idemods-forge.lock'))
+    }
+}
+// Con el proyecto configurado ya está todo preparado: no se retiene mientras se juega.
+gradle.taskGraph.whenReady { turn.get().close() }
+`;
 
 export type ProgressPhase = 'resolving' | 'downloading' | 'verifying' | 'installing' | 'done';
 
@@ -170,6 +211,7 @@ export class ToolchainManager {
         const { manifest } = await readManifest(this.paths.manifest);
         manifest.toolchains[id] = entry;
         await writeManifest(this.paths.manifest, manifest);
+        await this.shareJdksWithGradle();
         await fsp.rm(archive, { force: true });
         onProgress?.({ toolchain: id, phase: 'done' });
         return entry;
@@ -292,6 +334,36 @@ export class ToolchainManager {
                     throw error;
                 }
             });
+        const lockScript = path.join(this.paths.gradleHome, 'init.d', 'idemods-forge-lock.gradle');
+        if (await fsp.readFile(lockScript, 'utf8').catch(() => undefined) !== FORGE_LOCK_SCRIPT) {
+            await fsp.mkdir(path.dirname(lockScript), { recursive: true });
+            await writeFileAtomic(lockScript, FORGE_LOCK_SCRIPT);
+        }
+        await this.shareJdksWithGradle();
+    }
+
+    /**
+     * Apunta en la configuración propia de Gradle los JDK instalados. El editor de Java
+     * lanza Gradle por su cuenta y solo así encuentra el que pide cada versión de Minecraft.
+     */
+    protected async shareJdksWithGradle(): Promise<void> {
+        const file = path.join(this.paths.gradleHome, 'gradle.properties');
+        const { manifest } = await readManifest(this.paths.manifest);
+        const homes: string[] = [];
+        for (const jdk of Object.values(manifest.toolchains)) {
+            const dir = path.join(this.paths.toolchains, jdk.dir);
+            if (await exists(dir)) {
+                homes.push(await javaHomeOf(dir));
+            }
+        }
+        // Los .properties no admiten tildes ni barras invertidas tal cual.
+        const value = homes.join(',').replace(/\\/g, '/').replace(/[^\x20-\x7e]/g, c => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+        const text = await fsp.readFile(file, 'utf8').catch(() => '');
+        const others = text.split(/\r?\n/).filter(line => line && !line.startsWith(`${GRADLE_JDK_PATHS}=`));
+        const next = [...others, ...(homes.length ? [`${GRADLE_JDK_PATHS}=${value}`] : [])].map(line => `${line}\n`).join('');
+        if (next !== text) {
+            await writeFileAtomic(file, next);
+        }
     }
 }
 

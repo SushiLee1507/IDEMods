@@ -1,14 +1,17 @@
 {
   "private": true,
   "name": "idemods-loader-fabric",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Módulo de IDEMods para crear mods con Fabric",
   "type": "module",
+  "main": "dist/src/index.js",
+  "types": "dist/src/index.d.ts",
   "devDependencies": {
-    "idemods-module-api": "0.1.0"
+    "idemods-module-api": "1.0.0",
+    "idemods-loader-kit": "1.0.0"
   },
   "scripts": {
-    "build": "tsc -b",
-    "test": "tsc -b && node --test dist/test/**/*.test.js"
+    "build": "tsc -b && node ../../scripts/bundle-module.mjs --wrapper",
+    "test": "npm run build && node --test dist/test/**/*.test.js"
   }
 }

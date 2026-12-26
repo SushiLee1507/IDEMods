@@ -1,7 +1,7 @@
 {
   "private": true,
   "name": "idemods-monorepo",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "IDEMods: IDE de escritorio para crear mods de Minecraft",
   "engines": {
     "node": ">=22"
@@ -12,11 +12,13 @@
     "applications/*"
   ],
   "scripts": {
-    "build": "npm run build -w idemods-loader-fabric && npm run build -w idemods-templates-fabric && npm run build -w idemods-core && npm run build -w idemods-electron",
-    "build:dev": "npm run build -w idemods-loader-fabric && npm run build -w idemods-templates-fabric && npm run build -w idemods-core && npm run build:dev -w idemods-electron",
+    "build": "npm run build:modules && npm run build -w idemods-core && npm run build -w idemods-electron",
+    "build:modules": "npm run build -w idemods-loader-fabric -w idemods-loader-quilt -w idemods-loader-neoforge -w idemods-loader-forge -w idemods-templates-fabric -w idemods-templates-forge -w idemods-libraries",
+    "pack:modules": "npm run build:modules && node scripts/pack-modules.mjs",
+    "build:dev": "npm run build:modules && npm run build -w idemods-core && npm run build:dev -w idemods-electron",
     "test:integration": "npm run test:integration -w idemods-toolchain",
-    "test:matrix": "npm run build -w idemods-projects && npm run build -w idemods-loader-fabric && npm run build -w idemods-templates-fabric && node test/matrix/fabric-matrix.mjs",
-    "test:run": "npm run build -w idemods-projects && npm run build -w idemods-loader-fabric && node test/integration/run-client.mjs",
+    "test:matrix": "npm run build -w idemods-projects && npm run build:modules && node test/matrix/matrix.mjs",
+    "test:run": "npm run build -w idemods-projects && npm run build:modules && node test/integration/run-client.mjs",
     "rebuild": "npm run rebuild -w idemods-electron",
     "download:plugins": "npm run download:plugins -w idemods-electron",
     "package": "npm run build && npm run package -w idemods-electron",
@@ -27,8 +29,10 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "esbuild": "0.28.2",
     "eslint": "^10.15.0",
     "typescript": "~5.9.3",
-    "typescript-eslint": "^8.73.0"
+    "typescript-eslint": "^8.73.0",
+    "yazl": "^3.3.1"
   }
 }

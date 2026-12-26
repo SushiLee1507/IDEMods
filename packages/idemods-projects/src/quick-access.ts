@@ -51,6 +51,7 @@ export class QuickAccess {
         }
         const output = module.generate({
             templateId: element.templateId,
+            loader: project.loader,
             minecraftVersion,
             modId: project.modId,
             layout,
@@ -185,7 +186,9 @@ function maskJava(source: string): string {
 export function insertCall(source: string, method: string, call: RegistrationCall): string | undefined {
     const eol = source.includes('\r\n') ? '\r\n' : '\n';
     const masked = maskJava(source);
-    const matches = [...masked.matchAll(new RegExp(`([ \\t]*)(?:\\w+[ \\t]+)*void\\s+${method}\\s*\\([^)]*\\)[^{;]*\\{`, 'g'))];
+    // El constructor no tiene tipo; `public` lo distingue de una llamada como `new Clase()`.
+    const declaration = method === '<init>' ? `(?:public|protected)\\s+${/\bclass\s+(\w+)/.exec(masked)?.[1]}` : `(?:\\w+[ \\t]+)*void\\s+${method}`;
+    const matches = [...masked.matchAll(new RegExp(`([ \\t]*)${declaration}\\s*\\([^)]*\\)[^{;]*\\{`, 'g'))];
     if (matches.length !== 1) {
         return undefined;
     }
@@ -193,6 +196,10 @@ export function insertCall(source: string, method: string, call: RegistrationCal
     const indent = match[1];
     const unit = indent.includes('\t') || !indent ? '\t' : indent;
     const at = match.index + match[0].length;
+    if (/^\s*(?:super|this)\s*\(/.test(masked.slice(at))) {
+        // Java exige que super(...) vaya primero.
+        return undefined;
+    }
     let after = source.slice(at);
     if (!/^[ \t]*\r?\n/.test(after)) {
         // El método sigue en la misma línea: `{}` o `{ algo(); }`.

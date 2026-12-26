@@ -8,7 +8,7 @@ const templates = activate();
 
 function generate(templateId: string, minecraftVersion: string, locale = 'es'): TemplateOutput {
     return templates.generate({
-        templateId, minecraftVersion, modId: 'mimod', name: 'Cosa de Rubí', elementId: 'cosa_de_rubi', className: 'CosaDeRubi', locale,
+        loader: 'fabric', templateId, minecraftVersion, modId: 'mimod', name: 'Cosa de Rubí', elementId: 'cosa_de_rubi', className: 'CosaDeRubi', locale,
         layout: { packageName: 'com.x', java: 'src/main/java', clientJava: 'src/client/java', resources: 'src/main/resources' }
     });
 }

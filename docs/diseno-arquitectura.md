@@ -50,14 +50,16 @@ IDEMods/
 ├─ applications/
 │  └─ electron/              App Theia empaquetada: marca, menú, electron-builder (NSIS)
 ├─ packages/
-│  ├─ idemods-core/          Extensión Theia: modelo de proyecto, barra superior,
-│  │                         comandos Ejecutar/Depurar/Compilar, panel de logs, asistente
-│  ├─ idemods-toolchain/     Backend: descargas reanudables, JDK, verificación, diagnóstico
+│  ├─ idemods-core/          Extensión Theia: interfaz, traducciones y servicios
+│  ├─ idemods-toolchain/     Descargas verificadas, JDK, Git, actualizaciones, diagnóstico
+│  ├─ idemods-projects/      Carga de módulos, proyectos, Gradle, logs, recarga en caliente
 │  ├─ idemods-module-api/    Tipos e interfaces públicos que implementan los módulos
-│  └─ idemods-i18n/          Cadenas es/en
+│  └─ idemods-loader-kit/    Piezas comunes de los loaders (se empaquetan dentro de cada uno)
 ├─ modules/
-│  ├─ loader-fabric/         Resolución de versiones y generación de proyectos Fabric
-│  └─ templates-fabric/      Plantillas de Acceso rápido para Fabric
+│  ├─ loader-fabric/  loader-quilt/  loader-neoforge/  loader-forge/
+│  ├─ templates-fabric/      Acceso rápido para Fabric y Quilt
+│  ├─ templates-forge/       Acceso rápido para NeoForge y Forge
+│  └─ libraries/             Catálogo de librerías comunes
 ├─ test/
 │  └─ matrix/                Pruebas de matriz loader × versión (RF-02/03)
 └─ docs/
@@ -74,45 +76,20 @@ Las extensiones de Theia se compilan dentro de la app, así que no bastan para a
 loaders sin recompilar. Por eso hay dos niveles:
 
 1. **Núcleo**: extensiones Theia en `packages/`. Cambian solo con una versión del IDE.
-2. **Módulos IDEMods**: carpetas que `ModuleHost` carga en tiempo de ejecución desde
-   `%LOCALAPPDATA%\IDEMods\modules\` (los incluidos se copian ahí al instalar).
+2. **Módulos IDEMods**: carpetas que `ModuleHost` carga en tiempo de ejecución, incluidas
+   con la app o descargadas en `%LOCALAPPDATA%\IDEMods\modules\`. Si un módulo está en los
+   dos sitios gana la versión más nueva: uno descargado hace meses no tapa al de un IDE nuevo.
 
-Cada módulo tiene:
-
-```
-loader-fabric/
-├─ module.json        id, versión, tipo (loader | templates | feature), compatibilidad
-│                     con el núcleo, punto de entrada, firma
-├─ dist/index.js      implementa una interfaz de idemods-module-api
-└─ templates/         archivos de proyecto/plantilla con marcadores
-```
-
-Interfaces principales de `idemods-module-api`:
-
-```ts
-interface LoaderModule {
-  id: 'fabric' | 'quilt' | 'neoforge' | 'forge' | string;
-  listGameVersions(opts: { includeSnapshots: boolean }): Promise<GameVersion[]>;
-  resolveDependencies(gameVersion: string): Promise<DependencySet>; // RF-03
-  diffDependencies(from: DependencySet, to: DependencySet): DependencyDiff; // RF-04
-  createProject(spec: NewModSpec, target: string): Promise<void>;   // RF-05
-  applyDependencies(project: string, deps: DependencySet): Promise<void>;
-  tasks: { run: string; debug: string; build: string; artifactGlob: string };
-}
-
-interface TemplateModule {
-  loaders: string[];
-  templates: QuickTemplate[];   // entidad, bloque, bloque de acción (RF-07)
-}
-```
+Cada módulo es `module.json` (id, versión, tipo, compatibilidad y punto de entrada) más un
+solo archivo `dist/index.js`, sin node_modules. El contrato completo y un ejemplo están en
+[crear-modulos.md](crear-modulos.md).
 
 - **Versiones nuevas de Minecraft** aparecen solas: los módulos consultan metadatos en
   vivo (con caché), nunca listas fijas en el código (RNF-05).
 - **Seguridad**: el código de un módulo corre con permisos del backend. En la v1 solo se
-  cargan módulos propios firmados; la apertura a terceros (RF-17 "más adelante") necesita
-  un modelo de permisos aparte.
-- **Actualización** (RF-16): un módulo se actualiza sustituyendo su carpeta (descarga
-  verificada, carpeta temporal y renombrado atómico).
+  publican módulos propios, y se comprueba su SHA-256; no llevan firma. La apertura a
+  terceros (RF-17 "más adelante") necesita firma y un modelo de permisos aparte.
+- **Actualización** (RF-16): ver 4.5.
 
 ---
 
@@ -174,9 +151,30 @@ el paso que falte o esté corrupto.
 - Los archivos del juego y los mappings los descarga Loom en el primer build del
   proyecto (paso 4 de CU-01), dentro de `gradle-home`.
 
+### 4.5 Actualizaciones (RF-16)
+
+- **IDE**: se consulta la última versión de GitHub Releases. El instalador se descarga con
+  el gestor de 4.3 y la huella SHA-256 que publica GitHub; después se cierra IDEMods, el
+  instalador lo sustituye en silencio y lo vuelve a abrir.
+- **Módulos**: se publican en la versión `modules`, con un índice `modules.json` (versión y
+  SHA-256 de cada .zip). Se instalan en una carpeta temporal y se cambian de golpe. Sirven
+  sin reiniciar, así que una versión nueva de Minecraft no obliga a actualizar el IDE.
+- Se busca una vez al arrancar, en silencio si no hay nada, y desde Ayuda.
+- Solo funciona si las versiones del repositorio son públicas.
+
+### 4.6 Git y GitHub (RF-15)
+
+- Se usa el Git del PC. Si no hay, se descarga MinGit (unos 50 MB) a la carpeta de IDEMods.
+- El control de código es el plugin Git de VS Code. "Archivo > Publicar en GitHub" añade el
+  camino guiado: crear el repositorio en la web, pegar su dirección y subir el mod.
+- La sesión de GitHub la gestiona Git Credential Manager en el navegador: IDEMods no ve ni
+  guarda contraseñas. El nombre y el correo se guardan solo en ese proyecto.
+
 ---
 
-## 5. Módulo Fabric (RF-02 a RF-05, RF-14)
+## 5. Módulos de loader (RF-02 a RF-05, RF-14)
+
+### 5.1 Fabric
 
 | Dato | Fuente |
 |---|---|
@@ -194,9 +192,42 @@ el paso que falte o esté corrupto.
   JDK, mappings) y lo muestra antes de aplicar. Reescribe `gradle.properties` y
   `fabric.mod.json`, nunca el código del usuario. El aviso de posibles incompatibilidades
   de código se queda en "puede romper la API X" en la v1.
-- **Librerías comunes** (RF-14): catálogo en el módulo (Fabric API, GeckoLib…) que añade
-  repositorio y dependencia a `build.gradle` mediante bloques delimitados
-  (`// idemods:dependencies begin/end`).
+
+### 5.2 Los demás loaders
+
+| Loader | Herramienta | Versiones | Particularidades |
+|---|---|---|---|
+| Quilt | Quilt Loom | De 1.14 a 26.3; plantillas desde 1.20 | Usa Fabric API: la API propia de Quilt no se publica desde 1.21.1. El Loom de Quilt aún falla con la 26.4 (`unsupportedSince` en `quilt-meta.json`) y rechaza GeckoLib y JEI |
+| NeoForge | ModDevGradle | Desde 1.20.4 | Sus herramientas usan el JDK de Gradle, para no pedir otro |
+| Forge | ForgeGradle 7 | Desde 1.20.1 | Antes de 1.20.6, el .jar se traduce a nombres SRG al compilar |
+
+- NeoForge y Forge comparten `ForgeFamilyLoader`; Quilt reutiliza el módulo de Fabric.
+- El ID del mod no lleva guiones en ningún loader: NeoForge y Forge no cargan un mod así.
+- Quilt compila `src/client` junto con el resto: su cargador no encuentra las librerías que
+  Loom divide en cliente y común.
+- Los JDK de IDEMods se apuntan en el `gradle.properties` propio de Gradle, porque el editor
+  de Java lo lanza por su cuenta y así encuentra el que pide cada versión.
+- ForgeGradle prepara Minecraft en una carpeta compartida sin protegerla. Un script en
+  `init.d` da turnos: si se pulsa Ejecutar mientras el editor importa, uno espera al otro.
+- En Forge, el editor compila en `bin/` y el juego en `build/sourceSets`. ForgeGradle los
+  junta de serie, y el editor dejaba allí un `mods.toml` sin rellenar que el juego rechaza.
+- Quilt lanza el juego con `-XX:StackShadowPages=32`, como el lanzador oficial y Fabric Loom.
+  Sin ella, la 26.3 se cerraba de golpe al depurar (4 de 8 veces; con ella, 0 de 8).
+- Forge no arranca si la lista de librerías pasa de unos 31 000 caracteres (límite de Windows).
+  Con la carpeta normal hay unos 5 000 de margen; con `%LOCALAPPDATA%` en una ruta muy larga, no.
+- Una versión es "estable" en NeoForge si no es solo beta, y en Forge si la recomiendan.
+- El loader de un mod no se puede cambiar después: cada uno necesita código distinto. El
+  IDE lo explica y propone crear un mod nuevo.
+
+### 5.3 Librerías comunes (RF-14)
+
+- El catálogo es un módulo (`libraries`) y las versiones salen de Modrinth en vivo. Se
+  añaden también las que cada librería necesita.
+- El loader escribe un bloque delimitado en `build.gradle` (`// idemods:libraries
+  begin/end`) y declara como obligatorias las que el mod usa en su código.
+- Al cambiar de versión de Minecraft se actualizan solas. Si una no existe para la nueva,
+  se avisa antes y se quita.
+- En Forge anterior a 1.20.6 no se ofrecen: esos .jar usan nombres SRG.
 
 ---
 
@@ -250,7 +281,7 @@ sin tocar el `build.gradle` del usuario.
 
 ## 7. Acceso rápido (RF-07)
 
-- Las plantillas son un módulo aparte (`templates-fabric`, tipo `templates`). Son funciones
+- Las plantillas son módulos aparte (`templates-fabric` y `templates-forge`). Son funciones
   que generan el código para la versión exacta del proyecto: la API de Minecraft cambia
   casi en cada versión, y un archivo con marcadores no bastaría.
 - El módulo solo describe el resultado (archivos nuevos, JSON que combinar y llamadas de
@@ -282,8 +313,9 @@ sin tocar el `build.gradle` del usuario.
 | Nivel | Qué | Dónde |
 |---|---|---|
 | Unitarias | Resolución de versiones, diff de dependencias, gestor de descargas (con servidor HTTP falso que corta la conexión), plantillas | Cada paquete y módulo, en cada PR |
-| Matriz | Para Fabric: crear proyecto + `gradlew build` en 3 versiones (antigua, intermedia, última) | CI nocturna y en PR que toquen módulos |
-| Plantillas | Generar cada plantilla y compilar sin editar | CI nocturna |
+| Matriz | Por loader: crear proyecto + `gradlew build` en 3 versiones (antigua, intermedia, última) | A mano (`npm run test:matrix`) antes de publicar |
+| Plantillas | Generar cada plantilla y compilar sin editar | Dentro de la matriz |
+| Juego | Abrir Minecraft con cada loader, depurar y recargar | A mano (`npm run test:run`) antes de publicar |
 | Sistema/manual | Ejecutar, depurar, recargar, logs; jar en cliente real | Checklist por release |
 | Usabilidad | CU-01 cronometrado en VM limpia, 5 personas | Antes de la v1 |
 
@@ -294,16 +326,19 @@ sin tocar el `build.gradle` del usuario.
 | Requisito | Componente | Hito |
 |---|---|---|
 | RF-01 | ToolchainService, instalador | M1, M6 |
-| RF-02, RF-03 | loader-fabric, barra superior | M2 |
+| RF-02, RF-03 | Módulos de loader, barra superior | M2, M7 |
 | RF-04 | LoaderModule.diffDependencies | M2 |
 | RF-05 | Asistente Nuevo mod | M2 |
 | RF-06 | redhat.java | M0, M4 |
-| RF-07 | templates-fabric | M5 |
+| RF-07 | templates-fabric, templates-forge | M5, M7 |
 | RF-08, RF-11, RF-12 | GameRunner, LogService | M3 |
 | RF-09, RF-10 | java-debug, JBR opcional | M4 |
 | RF-13 | Diagnóstico | M1 |
-| RF-14 a RF-17 | Módulos | M7 |
-| RNF-03 | idemods-i18n | Desde M0 |
+| RF-14 | Módulo libraries | M7 |
+| RF-15 | GitManager, plugin vscode.git | M7 |
+| RF-16 | Updater, flujos de GitHub | M7 |
+| RF-17 | ModuleHost, crear-modulos.md | M7 |
+| RNF-03 | idemods-core/i18n | Desde M0 |
 | RNF-04, RNF-05 | ModuleHost | M2 |
 | RNF-06 a RNF-08 | Gestor de descargas | M1 |
 | RNF-09 | CI | Desde M0 |

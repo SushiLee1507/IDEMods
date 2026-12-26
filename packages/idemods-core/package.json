@@ -1,7 +1,7 @@
 {
   "private": true,
   "name": "idemods-core",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Núcleo de IDEMods: marca, idioma y (en próximos hitos) proyecto, ejecución y logs",
   "type": "module",
   "main": "lib/common/index.js",
@@ -27,9 +27,9 @@
     "@theia/editor": "1.77.0",
     "@theia/filesystem": "1.77.0",
     "@theia/workspace": "1.77.0",
-    "idemods-module-api": "0.1.0",
-    "idemods-projects": "0.1.0",
-    "idemods-toolchain": "0.1.0"
+    "idemods-module-api": "1.0.0",
+    "idemods-projects": "1.0.0",
+    "idemods-toolchain": "1.0.0"
   },
   "devDependencies": {
     "@types/react": "^19.0.0"

@@ -2,8 +2,8 @@ import crypto from 'node:crypto';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import {
-    DependencyChange, DependencySet, diffDependencies, GameVersion, GradleTasks, LocalizedText, modIdProblems, NamingProblem, NewModSpec,
-    packageNameProblems, ProjectSnapshot
+    DependencyChange, DependencySet, diffDependencies, GameVersion, GradleTasks, LibraryInfo, LoaderModule, LocalizedText, modIdProblems, NamingProblem, NewModSpec,
+    packageNameProblems, ProjectSnapshot, ResolvedLibrary
 } from 'idemods-module-api';
 import { ProjectError } from './errors.js';
 import { LoaderInfo, ModuleHost } from './module-host.js';
@@ -17,6 +17,23 @@ export interface ProjectFile {
     modId: string;
     name: string;
     minecraftVersion: string;
+    /** Librerías comunes que gestiona IDEMods (RF-14). */
+    libraries?: ProjectLibrary[];
+}
+
+export interface ProjectLibrary {
+    id: string;
+    name: string;
+    version: string;
+    modId?: string;
+    /** La trajo otra librería; el usuario no la eligió. */
+    implied?: boolean;
+}
+
+export interface LibraryStatus extends LibraryInfo {
+    installed: boolean;
+    /** Versión para el Minecraft del proyecto; sin ella, no hay ninguna. */
+    version?: string;
 }
 
 export interface ProjectInfo extends ProjectSnapshot {
@@ -142,20 +159,89 @@ export class ProjectManager {
         }
         const loader = await this.host.getLoader(loaderId);
         const next = await loader.resolveDependencies(minecraftVersion);
+        const used = (await readProjectFile(dir))?.libraries ?? [];
+        const resolved = await this.resolveLibraries(used, loaderId, minecraftVersion);
+        const warnings = loader.compatibilityWarnings(current.dependencies, next);
+        const missing = used.filter(l => !l.implied && !resolved.some(r => r.id === l.id));
+        if (missing.length) {
+            const names = missing.map(l => l.name).join(', ');
+            warnings.push({
+                en: `There is no version of ${names} for Minecraft ${minecraftVersion}: it will be removed from the project, and the code that uses it will stop compiling.`,
+                es: `No hay versión de ${names} para Minecraft ${minecraftVersion}: se quitará del proyecto y el código que la use dejará de compilar.`
+            });
+        }
         return {
             current: current.dependencies,
             next,
-            changes: diffDependencies(current.dependencies, next),
-            warnings: loader.compatibilityWarnings(current.dependencies, next)
+            changes: diffDependencies(withLibraries(current.dependencies, used), withLibraries(next, resolved)),
+            warnings
         };
+    }
+
+    protected async resolveLibraries(libraries: Array<{ id: string; implied?: boolean }>, loaderId: string, minecraftVersion: string): Promise<ResolvedLibrary[]> {
+        const chosen = libraries.filter(l => !l.implied).map(l => l.id);
+        const loader = await this.host.getLoader(loaderId);
+        if (!chosen.length || !loader.applyLibraries || loader.supportsLibraries?.(minecraftVersion) === false) {
+            return [];
+        }
+        return await (await this.host.getLibraries())?.resolve(chosen, loaderId, minecraftVersion) ?? [];
+    }
+
+    /** Librerías comunes disponibles para el proyecto. Vacío si su loader o versión no las admite. */
+    async listLibraries(dir: string): Promise<LibraryStatus[]> {
+        const project = await this.requireProject(dir);
+        const { minecraft } = project.dependencies;
+        const loader = await this.host.getLoader(project.loader);
+        const module = await this.host.getLibraries();
+        if (!module || !loader.applyLibraries || loader.supportsLibraries?.(minecraft) === false) {
+            return [];
+        }
+        const infos = module.listLibraries();
+        const resolved = await module.resolve(infos.map(i => i.id), project.loader, minecraft);
+        const used = (await readProjectFile(dir))?.libraries ?? [];
+        return infos.map(info => ({
+            ...info,
+            installed: used.some(l => l.id === info.id && !l.implied),
+            version: resolved.find(r => r.id === info.id)?.version
+        }));
+    }
+
+    /** Deja en el proyecto exactamente estas librerías, con la versión que toque. */
+    async setLibraries(dir: string, ids: string[]): Promise<void> {
+        const project = await this.requireProject(dir);
+        const loader = await this.host.getLoader(project.loader);
+        const resolved = await this.resolveLibraries(ids.map(id => ({ id })), project.loader, project.dependencies.minecraft);
+        const missing = ids.filter(id => !resolved.some(r => r.id === id));
+        if (missing.length) {
+            throw new ProjectError('LIBRARY_UNAVAILABLE', `No hay versión de ${missing.join(', ')} para este proyecto`, { missing });
+        }
+        await this.writeLibraries(dir, loader, resolved, new Set(ids));
+    }
+
+    protected async writeLibraries(dir: string, loader: LoaderModule, resolved: ResolvedLibrary[], chosen: Set<string>): Promise<void> {
+        const file = (await readProjectFile(dir))!;
+        const before = file.libraries ?? [];
+        if (!before.length && !resolved.length) {
+            return;
+        }
+        const removed = before.flatMap(l => l.modId && !resolved.some(r => r.modId === l.modId) ? [l.modId] : []);
+        await loader.applyLibraries?.(dir, resolved, removed);
+        await writeProjectFile(dir, {
+            ...file,
+            libraries: resolved.map(({ id, name, version, modId }) => ({ id, name, version, modId, implied: chosen.has(id) ? undefined : true }))
+        });
     }
 
     async applyChange(dir: string, loaderId: string, minecraftVersion: string): Promise<ProjectInfo> {
         const plan = await this.planChange(dir, loaderId, minecraftVersion);
         const loader = await this.host.getLoader(loaderId);
-        await loader.applyDependencies(dir, plan.next);
         const file = (await readProjectFile(dir))!;
+        const used = file.libraries ?? [];
+        // Antes de tocar nada: si falla la red, el proyecto se queda como estaba.
+        const libraries = await this.resolveLibraries(used, loaderId, minecraftVersion);
+        await loader.applyDependencies(dir, plan.next);
         await writeProjectFile(dir, { ...file, minecraftVersion: plan.next.minecraft });
+        await this.writeLibraries(dir, loader, libraries, new Set(used.filter(l => !l.implied).map(l => l.id)));
         return this.requireProject(dir);
     }
 
@@ -166,6 +252,10 @@ export class ProjectManager {
         }
         return info;
     }
+}
+
+function withLibraries(set: DependencySet, libraries: Array<{ id: string; name: string; version: string }>): DependencySet {
+    return { ...set, entries: [...set.entries, ...libraries.map(l => ({ id: `library:${l.id}`, label: l.name, version: l.version }))] };
 }
 
 export async function readProjectFile(dir: string): Promise<ProjectFile | undefined> {

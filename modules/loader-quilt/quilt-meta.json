@@ -1,0 +1,13 @@
+{
+  "$comment": "Versiones de herramientas que usa el módulo. Para soportar nuevas versiones basta con actualizar este archivo (RNF-05).",
+  "loomVersion": "1.15.1",
+  "$unsupportedSince": "Quilt Loom 1.15.1 falla con las librerías de Minecraft 26.4. Al publicarse un Loom que lo arregle, sube loomVersion y quita unsupportedSince.",
+  "unsupportedSince": "26.4",
+  "gradle": {
+    "version": "9.8.2",
+    "distributionSha256": "21bd5da2de49b642904077f38c0efdc7778e92b3ed0889392dca61b97e389607"
+  },
+  "meta": "https://meta.quiltmc.org",
+  "maven": "https://maven.fabricmc.net",
+  "yarn": "https://meta.fabricmc.net"
+}

@@ -23,7 +23,10 @@ finally long strictfp volatile const float native super while _ true false null`
 
 const RESERVED_PACKAGES = ['net.minecraft', 'com.mojang', 'net.fabricmc', 'net.neoforged', 'net.minecraftforge', 'java', 'javax'];
 
-/** Problemas de un ID de mod: minúsculas, 2–64 caracteres, letras, números, `-` y `_`. */
+/**
+ * Problemas de un ID de mod: minúsculas, 2–64 caracteres, letras, números y `_`. Fabric y
+ * Quilt admiten también `-`, pero NeoForge y Forge no cargan un mod que lo lleve.
+ */
 export function modIdProblems(modId: string): NamingProblem[] {
     const problems: NamingProblem[] = [];
     if (modId.length === 0) {
@@ -38,7 +41,7 @@ export function modIdProblems(modId: string): NamingProblem[] {
     if (!/^[a-z]/.test(modId)) {
         problems.push('BAD_FIRST_CHAR');
     }
-    if (!/^[a-z0-9_-]*$/.test(modId.slice(1))) {
+    if (!/^[a-z0-9_]*$/.test(modId.slice(1))) {
         problems.push('BAD_CHARS');
     }
     if (/^(fabric|minecraft|forge|neoforge|quilt)/.test(modId)) {
@@ -64,26 +67,26 @@ export function packageNameProblems(packageName: string): NamingProblem[] {
     return problems;
 }
 
-/** `Mi Primer Mod!` → `mi-primer-mod`. */
+/** `Mi Primer Mod!` → `mi_primer_mod`. */
 export function suggestModId(name: string): string {
     const base = name
         .normalize('NFD').replace(/[̀-ͯ]/g, '')
         .toLowerCase()
         .trim()
-        .replace(/\s+/g, '-')
-        .replace(/[^a-z0-9_-]/g, '')
+        .replace(/[\s-]+/g, '_')
+        .replace(/[^a-z0-9_]/g, '')
         .replace(/^[^a-z]+/, '')
         .slice(0, 64);
     return base;
 }
 
-/** `mi-primer-mod` → `com.example.miprimermod`. */
+/** `mi_primer_mod` → `com.example.miprimermod`. */
 export function suggestPackageName(modId: string, prefix = 'com.example'): string {
-    const last = modId.replace(/[^a-z0-9_]/g, '');
+    const last = modId.replace(/[^a-z0-9]/g, '');
     return last ? `${prefix}.${/^[0-9]/.test(last) ? `_${last}` : last}` : prefix;
 }
 
-/** `mi-primer-mod` → `MiPrimerMod` (nombre de la clase principal). */
+/** `mi_primer_mod` → `MiPrimerMod` (nombre de la clase principal). */
 export function suggestClassName(modId: string): string {
     const pascal = modId
         .split(/[^a-zA-Z0-9]+/)
@@ -96,7 +99,7 @@ export function suggestClassName(modId: string): string {
 
 /** `Bloque de Rubí` → `bloque_de_rubi` (ID de un bloque, entidad…). */
 export function suggestElementId(name: string): string {
-    return suggestModId(name).replace(/-+/g, '_');
+    return suggestModId(name);
 }
 
 export function elementIdProblems(id: string): NamingProblem[] {

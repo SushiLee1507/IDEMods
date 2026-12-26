@@ -1,7 +1,7 @@
 {
   "private": true,
   "name": "idemods-projects",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Carga de módulos y gestión de proyectos de mods de IDEMods",
   "type": "module",
   "main": "lib/src/index.js",
@@ -11,8 +11,8 @@
     "./package.json": "./package.json"
   },
   "dependencies": {
-    "idemods-module-api": "0.1.0",
-    "idemods-toolchain": "0.1.0"
+    "idemods-module-api": "1.0.0",
+    "idemods-toolchain": "1.0.0"
   },
   "scripts": {
     "build": "tsc -b",

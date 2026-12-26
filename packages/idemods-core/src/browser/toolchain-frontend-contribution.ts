@@ -15,6 +15,8 @@ export const IdeModsToolchainCommands = {
     }, 'idemods/toolchain/diagnoseCommand')
 };
 
+const RED_HAT_TELEMETRY = 'redhat.telemetry.enabled';
+
 @injectable()
 export class ToolchainFrontendContribution implements FrontendApplicationContribution, CommandContribution, MenuContribution {
 
@@ -30,7 +32,19 @@ export class ToolchainFrontendContribution implements FrontendApplicationContrib
     /** Primer arranque: si falta el entorno, se prepara sin que el usuario lo pida (RF-01). */
     onDidInitializeLayout(): void {
         // Sin `await`: la descarga puede tardar minutos y no debe frenar el arranque del IDE.
+        this.declineTelemetry().catch(error => console.warn('IDEMods: no se pudo guardar la preferencia de telemetría', error));
         this.prepareIfNeeded().catch(error => console.error('IDEMods: no se pudo preparar el entorno', error));
+    }
+
+    /**
+     * El soporte de Java de Red Hat pide permiso (en inglés) para recoger datos de uso
+     * mientras el usuario no haya elegido. Se elige que no; se puede cambiar en Preferencias.
+     */
+    protected async declineTelemetry(): Promise<void> {
+        await this.preferences.ready;
+        if (this.preferences.inspect(RED_HAT_TELEMETRY)?.globalValue === undefined) {
+            await this.preferences.set(RED_HAT_TELEMETRY, false, PreferenceScope.User);
+        }
     }
 
     protected async prepareIfNeeded(): Promise<void> {

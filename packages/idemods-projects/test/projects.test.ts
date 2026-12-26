@@ -25,6 +25,9 @@ export function activate(context) {
         tasks: { run: 'run', debug: 'run', build: 'build', artifactGlob: 'out/*.jar', excludeArtifactSuffixes: [] },
         async listGameVersions() { return [{ id: '26.1', stable: true }, { id: '1.21.1', stable: true }]; },
         async resolveDependencies(mc) { return deps(mc); },
+        async applyLibraries(dir, libraries, removed) {
+            await fsp.writeFile(path.join(dir, 'libs.json'), JSON.stringify({ libraries: libraries.map(l => l.notation), removed }));
+        },
         compatibilityWarnings(from, to) { return from.minecraft === to.minecraft ? [] : [{ en: 'changed', es: 'cambió' }]; },
         async createProject(spec, dir, d) { await fsp.writeFile(path.join(dir, 'toy.json'), JSON.stringify({ spec, mc: d.minecraft })); },
         async readProject(dir) {
@@ -71,13 +74,34 @@ describe('sistema de módulos', () => {
         assert.deepEqual((await loader.listGameVersions({ includeUnstable: false })).map(v => v.id), ['26.1', '1.21.1']);
     });
 
-    test('la carpeta del usuario tiene prioridad sobre la incluida con la app', async () => {
+    test('gana la versión más nueva: actualizada por el usuario o incluida con la app', async () => {
         const user = await tmp();
         const bundled = await tmp();
         await writeModule(user, 'loader-toy', { ...TOY_MANIFEST, version: '2.0.0', displayName: 'Toy (actualizado)' });
         await writeModule(bundled, 'loader-toy', TOY_MANIFEST);
         const host = new ModuleHost({ searchPaths: [user, bundled], createContext: context });
         assert.equal((await host.listLoaders())[0].displayName, 'Toy (actualizado)');
+
+        await writeModule(bundled, 'loader-toy', { ...TOY_MANIFEST, version: '2.0.1', displayName: 'Toy (IDE nuevo)' });
+        host.refresh();
+        assert.equal((await host.listLoaders())[0].displayName, 'Toy (IDE nuevo)', 'un módulo descargado antes no tapa al del IDE nuevo');
+
+        const dev = await tmp();
+        await writeModule(dev, 'loader-toy', { ...TOY_MANIFEST, version: '0.0.1', displayName: 'Toy (desarrollo)' });
+        const withOverride = new ModuleHost({ overridePaths: [dev], searchPaths: [user, bundled], createContext: context });
+        assert.equal((await withOverride.listLoaders())[0].displayName, 'Toy (desarrollo)');
+    });
+
+    test('RF-16: tras actualizar un módulo se usa su código nuevo sin reiniciar', async () => {
+        const modules = await tmp();
+        const code = (text: string): string => `export function activate() { return { id: 'libraries', listLibraries: () => [${JSON.stringify(text)}], resolve: async () => [] }; }`;
+        const manifest = { id: 'libraries', version: '1.0.0', kind: 'libraries', displayName: 'L', main: 'index.js', apiVersion: 1 };
+        await writeModule(modules, 'libs', manifest, code('vieja'));
+        const host = new ModuleHost({ searchPaths: [modules], createContext: context });
+        assert.deepEqual((await host.getLibraries())?.listLibraries(), ['vieja']);
+        await writeModule(modules, 'libs', { ...manifest, version: '1.0.1' }, code('nueva'));
+        host.refresh();
+        assert.deepEqual((await host.getLibraries())?.listLibraries(), ['nueva']);
     });
 
     test('ignora módulos mal formados y explica por qué', async () => {
@@ -106,26 +130,26 @@ describe('gestor de proyectos', () => {
         await writeModule(modules, 'loader-toy', TOY_MANIFEST);
         return new ProjectManager({ host: new ModuleHost({ searchPaths: [modules], createContext: context }) });
     }
-    const spec = { name: 'Mi Mod', modId: 'mi-mod', packageName: 'com.ejemplo.mimod', loader: 'toy', minecraftVersion: '1.21.1' };
+    const spec = { name: 'Mi Mod', modId: 'mi_mod', packageName: 'com.ejemplo.mimod', loader: 'toy', minecraftVersion: '1.21.1' };
 
     test('RF-05: crea el proyecto en <carpeta>/<id> y lo reconoce', async () => {
         const pm = await manager();
         const parent = await tmp();
         const info = await pm.createProject(spec, parent);
-        assert.equal(info.dir, path.join(parent, 'mi-mod'));
+        assert.equal(info.dir, path.join(parent, 'mi_mod'));
         assert.equal(info.dependencies.minecraft, '1.21.1');
-        assert.deepEqual(await fsp.readdir(parent), ['mi-mod'], 'no deja carpetas temporales');
-        assert.equal((await pm.readProject(info.dir))?.modId, 'mi-mod');
+        assert.deepEqual(await fsp.readdir(parent), ['mi_mod'], 'no deja carpetas temporales');
+        assert.equal((await pm.readProject(info.dir))?.modId, 'mi_mod');
         assert.equal(await pm.readProject(parent), undefined);
     });
 
     test('no sobrescribe una carpeta con contenido', async () => {
         const pm = await manager();
         const parent = await tmp();
-        await fsp.mkdir(path.join(parent, 'mi-mod'));
-        await fsp.writeFile(path.join(parent, 'mi-mod', 'importante.txt'), 'no borrar');
+        await fsp.mkdir(path.join(parent, 'mi_mod'));
+        await fsp.writeFile(path.join(parent, 'mi_mod', 'importante.txt'), 'no borrar');
         await assert.rejects(pm.createProject(spec, parent), (e: unknown) => e instanceof ProjectError && e.code === 'TARGET_EXISTS');
-        assert.equal(await fsp.readFile(path.join(parent, 'mi-mod', 'importante.txt'), 'utf8'), 'no borrar');
+        assert.equal(await fsp.readFile(path.join(parent, 'mi_mod', 'importante.txt'), 'utf8'), 'no borrar');
     });
 
     test('rechaza datos no válidos', async () => {
@@ -152,5 +176,45 @@ describe('gestor de proyectos', () => {
         const info = await pm.createProject(spec, await tmp());
         await assert.rejects(pm.planChange(info.dir, 'otro', '1.21.1'),
             (e: unknown) => e instanceof ProjectError && e.code === 'LOADER_CHANGE_UNSUPPORTED');
+    });
+});
+
+/** Catálogo con dos librerías: `extra` trae `base` consigo y solo existe para 1.21.1. */
+const TOY_LIBRARIES = `
+export function activate() {
+    const make = (id, mc) => ({ id, name: id, version: id + '-' + mc, modId: id + '_mod', notation: 'g:' + id + ':' + mc, repository: { name: 'R', url: 'https://r', group: 'g' } });
+    return {
+        id: 'libraries',
+        listLibraries: () => ['solo', 'extra'].map(id => ({ id, name: id, description: { en: id }, url: 'https://x' })),
+        resolve: async (ids, loader, mc) => ids.flatMap(id => id === 'extra' ? (mc === '1.21.1' ? [make('extra', mc), make('base', mc)] : []) : [make(id, mc)])
+    };
+}
+`;
+
+describe('librerías comunes (RF-14)', () => {
+    test('se añaden, se actualizan con la versión y avisa de las que no existen', async () => {
+        const root = await tmp();
+        await writeModule(root, 'toy', TOY_MANIFEST);
+        await writeModule(root, 'libs', { id: 'libraries', version: '1.0.0', kind: 'libraries', displayName: 'L', main: 'index.js', apiVersion: 1 }, TOY_LIBRARIES);
+        const projects = new ProjectManager({ host: new ModuleHost({ searchPaths: [root], createContext: context }) });
+        const { dir } = await projects.createProject(
+            { name: 'M', modId: 'mi_mod', packageName: 'com.x.mimod', loader: 'toy', minecraftVersion: '1.21.1' }, await tmp());
+        const applied = async (): Promise<unknown> => JSON.parse(await fsp.readFile(path.join(dir, 'libs.json'), 'utf8'));
+
+        await projects.setLibraries(dir, ['solo', 'extra']);
+        assert.deepEqual(await applied(), { libraries: ['g:solo:1.21.1', 'g:extra:1.21.1', 'g:base:1.21.1'], removed: [] });
+        assert.deepEqual((await projects.listLibraries(dir)).map(l => [l.id, l.installed, l.version]),
+            [['solo', true, 'solo-1.21.1'], ['extra', true, 'extra-1.21.1']]);
+
+        const plan = await projects.planChange(dir, 'toy', '26.1');
+        assert.ok(plan.changes.some(c => c.id === 'library:solo' && c.to === 'solo-26.1'));
+        assert.ok(plan.changes.some(c => c.id === 'library:base' && c.kind === 'removed'));
+        assert.ok(plan.warnings.some(w => w.en.includes('extra')));
+
+        await projects.applyChange(dir, 'toy', '26.1');
+        assert.deepEqual(await applied(), { libraries: ['g:solo:26.1'], removed: ['extra_mod', 'base_mod'] });
+        await assert.rejects(projects.setLibraries(dir, ['extra']), (e: ProjectError) => e.code === 'LIBRARY_UNAVAILABLE');
+        await projects.setLibraries(dir, []);
+        assert.deepEqual(await applied(), { libraries: [], removed: ['solo_mod'] });
     });
 });

@@ -1,0 +1,19 @@
+{
+  "private": true,
+  "name": "idemods-loader-kit",
+  "version": "1.0.0",
+  "description": "Piezas comunes de los módulos de loader. Se incluye dentro de cada módulo al compilarlo",
+  "type": "module",
+  "main": "lib/src/index.js",
+  "types": "lib/src/index.d.ts",
+  "exports": {
+    ".": "./lib/src/index.js",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "idemods-module-api": "1.0.0"
+  },
+  "scripts": {
+    "build": "tsc -b"
+  }
+}

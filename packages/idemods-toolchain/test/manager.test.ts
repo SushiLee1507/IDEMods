@@ -57,9 +57,22 @@ describe('gestor de toolchains', () => {
         await manager.ensureJdk(21);
         const file = path.join(manager.paths.gradleHome, 'gradle.properties');
         assert.match(await fsp.readFile(file, 'utf8'), /idletimeout=600000/);
+        assert.match(await fsp.readFile(path.join(manager.paths.gradleHome, 'init.d', 'idemods-forge-lock.gradle'), 'utf8'), /forge\.lock/);
         await fsp.writeFile(file, 'mi=ajuste\n');
         await manager.ensureJdk(21, undefined, true);
-        assert.equal(await fsp.readFile(file, 'utf8'), 'mi=ajuste\n');
+        assert.match(await fsp.readFile(file, 'utf8'), /^mi=ajuste\n/);
+    });
+
+    test('el Gradle del editor encuentra todos los JDK instalados', async () => {
+        const home = path.join(await tempDir(), 'José');
+        const manager = await newManager({ paths: resolvePaths(home) });
+        await manager.ensureJdk(21);
+        const file = path.join(manager.paths.gradleHome, 'gradle.properties');
+        const line = (await fsp.readFile(file, 'utf8')).split('\n').find(l => l.startsWith('org.gradle.java.installations.paths='))!;
+        const paths = JSON.parse(`"${line.split('=')[1]}"`);
+        assert.equal(path.normalize(paths), path.join(manager.paths.toolchains, 'jdk-21'));
+        assert.match(line, /Jos\\u00e9/, 'los .properties no admiten tildes');
+        assert.match(await fsp.readFile(file, 'utf8'), /idletimeout/);
     });
 
     test('dos peticiones simultáneas comparten una sola descarga', async () => {

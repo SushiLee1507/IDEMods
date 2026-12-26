@@ -60,6 +60,17 @@ export interface CreatedElementDto {
     manualSteps: ManualStepDto[];
 }
 
+export interface LibraryDto {
+    id: string;
+    name: string;
+    description: LocalizedText;
+    /** Página con su documentación. */
+    url: string;
+    installed: boolean;
+    /** Versión para el Minecraft del proyecto; sin ella, no hay ninguna. */
+    version?: string;
+}
+
 export interface ProjectService {
     listLoaders(): Promise<Result<LoaderInfoDto[]>>;
     listGameVersions(loader: string, includeUnstable: boolean): Promise<Result<GameVersion[]>>;
@@ -73,6 +84,10 @@ export interface ProjectService {
     /** Plantillas de Acceso rápido para el loader y la versión del proyecto (RF-07). */
     listTemplates(uri: string): Promise<Result<QuickTemplate[]>>;
     createElement(uri: string, element: NewElementDto): Promise<Result<CreatedElementDto>>;
+    /** Librerías comunes (RF-14). Vacío si el loader o la versión no las admite. */
+    listLibraries(uri: string): Promise<Result<LibraryDto[]>>;
+    /** Deja en el proyecto exactamente estas librerías. */
+    setLibraries(uri: string, ids: string[]): Promise<Result<void>>;
     /** Carpeta sugerida para proyectos nuevos (por ejemplo, Documentos\IDEMods). */
     defaultProjectsFolder(): Promise<string>;
     /** `true` si la carpeta existe y tiene contenido. */

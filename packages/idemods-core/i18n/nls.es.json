@@ -27,7 +27,8 @@
         "downloading": "Descargando {0}…",
         "installing": "Instalando {0}…",
         "verifying": "Verificando {0}…",
-        "done": "{0} está listo."
+        "done": "{0} está listo.",
+        "resolvingGit": "Buscando la última versión de Git…"
       },
       "error": {
         "network": "No se pudo conectar a internet. Revisa tu conexión y pulsa Reintentar: la descarga seguirá donde se quedó.",
@@ -57,7 +58,10 @@
       "showLogs": "Mostrar registro del juego",
       "debug": "Depurar Minecraft con el mod",
       "applyChanges": "Aplicar cambios sin reiniciar",
-      "quickAccess": "Acceso rápido…"
+      "quickAccess": "Acceso rápido…",
+      "libraries": "Librerías…",
+      "github": "Publicar en GitHub…",
+      "updates": "Buscar actualizaciones…"
     },
     "logs": {
       "title": "Registro del juego",
@@ -106,6 +110,7 @@
       "title": "Nuevo mod",
       "cancel": "Cancelar",
       "create": "Crear mod",
+      "firstTime": "La primera vez que usas una versión se descarga su Java. Puede tardar un minuto.",
       "creating": "Creando…",
       "chooseFolderTitle": "¿Dónde se crea la carpeta del mod?",
       "name": "Nombre del mod",
@@ -145,20 +150,22 @@
         "invalidSpec": "Algunos campos no son válidos. Revisa los campos marcados.",
         "unknownLoader": "El módulo de este loader no está instalado.",
         "notProject": "La carpeta abierta no es un proyecto de IDEMods.",
-        "loaderChange": "Cambiar el loader de un proyecto existente todavía no está disponible.",
+        "loaderChange": "Cada loader necesita un código distinto, así que no se puede cambiar el loader de un mod. Crea un mod nuevo con el otro loader y copia en él tus texturas e ideas.",
         "moduleFailed": "No se pudo cargar un módulo de loader. Usa Ayuda > Diagnosticar entorno o reinstala IDEMods.",
         "unknown": "Algo salió mal: {0}",
         "elementExists": "Tu mod ya tiene algo con ese ID ({0}). Elige otro ID.",
         "templatesUnavailable": "No hay plantillas para esta versión de Minecraft. Están disponibles desde la 1.20.",
-        "invalidJson": "El archivo {0} tiene un error de formato. Corrígelo y vuelve a intentarlo."
-      }
+        "invalidJson": "El archivo {0} tiene un error de formato. Corrígelo y vuelve a intentarlo.",
+        "libraryUnavailable": "Una de las librerías no tiene versión para este proyecto. Desmárcala y vuelve a intentarlo."
+      },
+      "unstable": "en pruebas"
     },
     "naming": {
       "empty": "Este campo es obligatorio.",
       "tooShort": "Usa al menos 2 caracteres.",
       "tooLong": "Usa 64 caracteres como máximo.",
       "badFirstChar": "Debe empezar por una letra minúscula (a-z).",
-      "badChars": "Usa solo letras minúsculas, números, - y _.",
+      "badChars": "Usa solo letras minúsculas, números y _.",
       "reservedPrefix": "Ese comienzo está reservado para Minecraft o los loaders.",
       "badPackage": "Usa palabras en minúscula separadas por puntos, por ejemplo com.tunombre.mimod.",
       "reservedWord": "Contiene una palabra reservada de Java (class, new, int…).",
@@ -190,6 +197,65 @@
       "manualWhere": "En {0}, dentro de {1}():",
       "manualWhereUnknown": "En la clase que inicia tu mod:",
       "copy": "Copiar"
+    },
+    "libraries": {
+      "title": "Librerías",
+      "save": "Guardar cambios",
+      "saving": "Guardando…",
+      "loading": "Buscando versiones para Minecraft {0}…",
+      "unsupported": "IDEMods no puede añadir librerías a proyectos de {0} para Minecraft {1}.",
+      "intro": "Mods hechos por otras personas que el tuyo puede usar. Si tu código usa una, quien juegue con tu mod también tendrá que instalarla.",
+      "unavailable": "no disponible para {0} {1}",
+      "open": "Ver página",
+      "openTitle": "Abrir la página de {0} en tu navegador",
+      "done": "Se actualizaron las librerías de {0}. Se descargarán la próxima vez que lo ejecutes."
+    },
+    "github": {
+      "title": "Publicar en GitHub",
+      "publish": "Publicar mod",
+      "upload": "Subir cambios",
+      "uploading": "Subiendo…",
+      "preparing": "Revisando el proyecto…",
+      "signIn": "Si se abre una ventana de GitHub, inicia sesión en ella. IDEMods nunca ve tu contraseña.",
+      "intro": "GitHub es una web que guarda tu código y su historial a salvo, y te permite compartirlo.",
+      "step1": "1. Crea un repositorio vacío. Elige si será público o privado y deja las demás opciones como están.",
+      "create": "Crear repositorio en GitHub",
+      "step2": "2. Pega la dirección de la página del repositorio",
+      "badUrl": "Debe parecerse a https://github.com/tu-nombre/tu-mod",
+      "changes": "Archivos con cambios: {0}. Se subirán a {1}.",
+      "noChanges": "No hay cambios nuevos. Si quedó algo por subir a {0}, se subirá.",
+      "message": "¿Qué cambiaste?",
+      "messageExample": "Añadí el bloque de rubí",
+      "defaultMessage": "Cambios del mod",
+      "firstMessage": "Primera versión del mod",
+      "name": "Tu nombre o apodo",
+      "email": "Tu correo de GitHub",
+      "emailHint": "Se guarda en el historial y cualquiera puede verlo si el repositorio es público. GitHub te da uno privado en Settings > Emails.",
+      "view": "Ver en GitHub",
+      "done": "{0} ya está en GitHub.",
+      "error": {
+        "remoteAhead": "El repositorio de GitHub ya tiene archivos que no están en este PC. Si es nuevo, bórralo y créalo otra vez sin README ni licencia.",
+        "auth": "GitHub no aceptó el inicio de sesión, o esa cuenta no puede escribir en este repositorio. Vuelve a intentarlo.",
+        "notFound": "GitHub no encuentra ese repositorio. Revisa la dirección y que iniciaste sesión con la cuenta correcta.",
+        "emailPrivate": "GitHub protege tu correo privado y rechazó la subida. Usa la dirección privada que aparece en GitHub, en Settings > Emails.",
+        "failed": "Git no pudo terminar. Esto es lo que respondió:"
+      }
+    },
+    "updates": {
+      "title": "Actualizaciones",
+      "checking": "Buscando versiones nuevas…",
+      "installIde": "Actualizar y reiniciar",
+      "installModules": "Actualizar módulos",
+      "modulesDone": "Los módulos están al día. Ya puedes usarlos.",
+      "ide": "Está disponible IDEMods {0} (tienes la {1}).",
+      "ideHint": "Se guardan tus archivos, IDEMods se cierra y se vuelve a abrir al terminar. Tus mods y ajustes no se tocan.",
+      "modules": "Hay versiones nuevas de estos módulos:",
+      "nothingPublished": "Tienes IDEMods {0}. Todavía no se ha publicado ninguna actualización.",
+      "upToDate": "Tienes la última versión de IDEMods ({0}).",
+      "show": "Ver actualización",
+      "ideAvailable": "Está disponible IDEMods {0}.",
+      "modulesAvailable": "Hay actualizaciones para los módulos de IDEMods.",
+      "modulesLabel": "los módulos"
     }
   }
 }

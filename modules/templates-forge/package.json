@@ -1,0 +1,17 @@
+{
+  "private": true,
+  "name": "idemods-templates-forge",
+  "version": "1.0.0",
+  "description": "Plantillas de Acceso rápido para NeoForge y Forge",
+  "type": "module",
+  "main": "dist/src/index.js",
+  "types": "dist/src/index.d.ts",
+  "devDependencies": {
+    "idemods-module-api": "1.0.0",
+    "idemods-templates-fabric": "1.0.0"
+  },
+  "scripts": {
+    "build": "tsc -b && node ../../scripts/bundle-module.mjs",
+    "test": "npm run build && node --test dist/test/**/*.test.js"
+  }
+}

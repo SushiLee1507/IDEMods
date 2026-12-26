@@ -45,12 +45,13 @@ describe('diferencias de dependencias (RF-04)', () => {
 
 describe('nombres', () => {
     test('valida IDs de mod', () => {
-        assert.deepEqual(modIdProblems('mi-mod_2'), []);
+        assert.deepEqual(modIdProblems('mi_mod_2'), []);
         assert.deepEqual(modIdProblems(''), ['EMPTY']);
         assert.ok(modIdProblems('a').includes('TOO_SHORT'));
         assert.ok(modIdProblems('2mod').includes('BAD_FIRST_CHAR'));
         assert.ok(modIdProblems('Mi Mod').includes('BAD_FIRST_CHAR'));
         assert.ok(modIdProblems('mi mod').includes('BAD_CHARS'));
+        assert.ok(modIdProblems('mi-mod').includes('BAD_CHARS'), 'NeoForge y Forge no admiten guiones');
         assert.ok(modIdProblems('fabricstuff').includes('RESERVED_PREFIX'));
     });
 
@@ -62,7 +63,7 @@ describe('nombres', () => {
     });
 
     test('sugiere ID, paquete y clase a partir del nombre', () => {
-        assert.equal(suggestModId('  Mi Primer Mod! Árbol '), 'mi-primer-mod-arbol');
+        assert.equal(suggestModId('  Mi Primer Mod! Árbol '), 'mi_primer_mod_arbol');
         assert.equal(suggestModId('123 Bloques'), 'bloques');
         assert.equal(suggestPackageName('mi-primer-mod'), 'com.example.miprimermod');
         assert.equal(suggestClassName('mi-primer-mod'), 'MiPrimerMod');

@@ -17,16 +17,18 @@ export interface ClassFile {
     hash: string;
 }
 
-/** Clases compiladas del proyecto (`build/classes/java/<conjunto>`), sin las de pruebas. */
+/** Dónde deja Gradle las clases, una carpeta por conjunto. ForgeGradle las junta con los recursos en `sourceSets`. */
+const CLASS_ROOTS = [['classes', 'java'], ['sourceSets']];
+
+/** Clases compiladas del proyecto, sin las de pruebas. */
 export async function scanClasses(projectDir: string): Promise<Map<string, ClassFile>> {
     const result = new Map<string, ClassFile>();
-    const base = path.join(projectDir, 'build', 'classes', 'java');
-    const sets = await fsp.readdir(base, { withFileTypes: true }).catch(() => []);
-    for (const set of sets) {
-        if (!set.isDirectory() || set.name === 'test') {
-            continue;
-        }
-        const root = path.join(base, set.name);
+    const roots = (await Promise.all(CLASS_ROOTS.map(async parts => {
+        const base = path.join(projectDir, 'build', ...parts);
+        const sets = await fsp.readdir(base, { withFileTypes: true }).catch(() => []);
+        return sets.filter(set => set.isDirectory() && set.name !== 'test').map(set => path.join(base, set.name));
+    }))).flat();
+    for (const root of roots) {
         const walk = async (dir: string): Promise<void> => {
             for (const entry of await fsp.readdir(dir, { withFileTypes: true })) {
                 const file = path.join(dir, entry.name);

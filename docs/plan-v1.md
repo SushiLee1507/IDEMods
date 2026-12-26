@@ -111,10 +111,17 @@ En orden sugerido:
 4. Librerías comunes (RF-14)
 5. Integración Git y GitHub (RF-15)
 6. Actualización del IDE y de sus módulos (RF-16)
-7. Documentar la API de módulos (RF-17)
+7. Documentar la API de módulos (RF-17): [crear-modulos.md](crear-modulos.md)
 
 **Hecho cuando**: todos los *Must* pasan su verificación con los 4 loaders (SRS
 sección 7).
+
+Estado: los 4 loaders crean, compilan, ejecutan y recargan en caliente un mod con las tres
+plantillas (NeoForge y Forge en todas sus versiones estables; Quilt y Fabric en una muestra).
+La depuración se probó en 2 a 4 versiones por loader.
+Falta fuera del código: Windows limpio, 5 personas (CU-01), el .jar en un Minecraft normal,
+publicar en GitHub con una cuenta real y la primera versión pública (de ella dependen las
+actualizaciones).
 
 ---
 
@@ -126,4 +133,5 @@ sección 7).
 | Recarga estructural con JBR: ¿entra en la v1? (propuesta: no, basta el reinicio guiado) | Antes de M6 |
 | Hardware y versiones de Windows mínimos | Decidido en M6: 8 GB de RAM (16 recomendado), Windows 10 22H2 de 64 bits |
 | Licencia y distribución, certificado de firma | Antes de M6 |
-| ¿Lanzar la v1 con Fabric + Quilt y dejar Forge/NeoForge para la 1.1? | Final de M6, con datos reales |
+| ¿Lanzar la v1 con Fabric + Quilt y dejar Forge/NeoForge para la 1.1? | Decidido en M7: los 4 loaders entran en la v1 |
+| Repositorio público o privado: las actualizaciones solo funcionan con versiones públicas | Antes de publicar la v1 |

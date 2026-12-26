@@ -21,6 +21,10 @@ export interface GradleRun {
 /** Línea que imprime cada JVM al leer JAVA_TOOL_OPTIONS; no aporta nada al usuario. */
 const NOISE = /^Picked up JAVA_TOOL_OPTIONS:/;
 
+/** Colores de terminal: las herramientas de NeoForge los escriben siempre. */
+// eslint-disable-next-line no-control-regex
+const ANSI = /\u001b\[[0-9;]*[A-Za-z]/g;
+
 /**
  * Entrecomilla un argumento para cmd.exe: la carpeta del usuario puede llevar
  * espacios, `&` o paréntesis (`C:\\Users\\Ana & Leo`).
@@ -47,21 +51,23 @@ export function runGradle(options: GradleRunOptions): GradleRun {
         : spawn(script, options.args, { cwd: options.projectDir, env, detached: true });
 
     const pipe = (stream: NodeJS.ReadableStream, name: 'stdout' | 'stderr'): void => {
+        const emit = (raw: string): void => {
+            const line = raw.replace(ANSI, '');
+            if (!NOISE.test(line)) {
+                options.onLine(line, name);
+            }
+        };
         let buffer = '';
         stream.setEncoding('utf8');
         stream.on('data', (chunk: string) => {
             buffer += chunk;
             const lines = buffer.split(/\r?\n/);
             buffer = lines.pop() ?? '';
-            for (const line of lines) {
-                if (!NOISE.test(line)) {
-                    options.onLine(line, name);
-                }
-            }
+            lines.forEach(emit);
         });
         stream.on('end', () => {
-            if (buffer && !NOISE.test(buffer)) {
-                options.onLine(buffer, name);
+            if (buffer) {
+                emit(buffer);
             }
         });
     };

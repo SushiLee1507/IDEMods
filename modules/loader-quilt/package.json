@@ -1,0 +1,18 @@
+{
+  "private": true,
+  "name": "idemods-loader-quilt",
+  "version": "1.0.0",
+  "description": "Módulo de IDEMods para crear mods con Quilt",
+  "type": "module",
+  "main": "dist/src/index.js",
+  "types": "dist/src/index.d.ts",
+  "devDependencies": {
+    "idemods-module-api": "1.0.0",
+    "idemods-loader-kit": "1.0.0",
+    "idemods-loader-fabric": "1.0.0"
+  },
+  "scripts": {
+    "build": "tsc -b && node ../../scripts/bundle-module.mjs --wrapper",
+    "test": "npm run build && node --test dist/test/**/*.test.js"
+  }
+}

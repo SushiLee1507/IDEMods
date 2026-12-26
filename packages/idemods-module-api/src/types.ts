@@ -18,7 +18,7 @@ export interface ModuleManifest {
     /** Identificador único, por ejemplo `loader-fabric`. */
     id: string;
     version: string;
-    kind: 'loader' | 'templates' | 'feature';
+    kind: 'loader' | 'templates' | 'libraries' | 'feature';
     displayName: string;
     /** Ruta del JavaScript de entrada, relativa a la carpeta del módulo. */
     main: string;
@@ -84,7 +84,7 @@ export interface DependencyChange {
 export interface NewModSpec {
     /** Nombre visible, por ejemplo `Mi Primer Mod`. */
     name: string;
-    /** ID del mod, por ejemplo `mi-primer-mod`. */
+    /** ID del mod, por ejemplo `mi_primer_mod`. */
     modId: string;
     /** Paquete Java, por ejemplo `com.ejemplo.miprimermod`. */
     packageName: string;
@@ -125,7 +125,46 @@ export interface LoaderModule {
     tasks: GradleTasks;
     /** Dónde va el código que genera Acceso rápido; sin esto, el loader no lo admite. */
     codeLayout?(projectDir: string): Promise<CodeLayout | undefined>;
+    /**
+     * Deja en el proyecto exactamente estas librerías de terceros (RF-14); sin esto, el
+     * loader no las admite. `removedModIds`: las que estaban antes y ya no.
+     */
+    applyLibraries?(projectDir: string, libraries: ResolvedLibrary[], removedModIds: string[]): Promise<void>;
+    /** `false` si las librerías no funcionan con esa versión de Minecraft. */
+    supportsLibraries?(minecraftVersion: string): boolean;
 }
+
+/** Mod que otros mods usan como dependencia (RF-14). */
+export interface LibraryInfo {
+    /** Clave estable, por ejemplo `geckolib`. */
+    id: string;
+    name: string;
+    description: LocalizedText;
+    /** Página con su documentación. */
+    url: string;
+}
+
+/** Una librería con la versión concreta para un loader y una versión de Minecraft. */
+export interface ResolvedLibrary {
+    id: string;
+    name: string;
+    version: string;
+    /** ID con el que la conoce el juego, si el mod no funciona sin ella: se declara obligatoria. */
+    modId?: string;
+    /** Coordenadas de Maven, por ejemplo `maven.modrinth:geckolib:abc123`. */
+    notation: string;
+    repository: { name: string; url: string; group: string };
+}
+
+export interface LibrariesModule {
+    id: string;
+    listLibraries(): LibraryInfo[];
+    /** Versiones para esa combinación, con lo que cada una necesite. Sin las que no existan. */
+    resolve(ids: string[], loader: string, minecraftVersion: string): Promise<ResolvedLibrary[]>;
+}
+
+/** Lo que exporta el JavaScript de entrada de un módulo de tipo `libraries`. */
+export type LibrariesActivate = (context: ModuleContext) => LibrariesModule | Promise<LibrariesModule>;
 
 /** Lo que exporta el JavaScript de entrada de un módulo de tipo `loader`. */
 export type LoaderActivate = (context: ModuleContext) => LoaderModule | Promise<LoaderModule>;
@@ -134,7 +173,10 @@ export type LoaderActivate = (context: ModuleContext) => LoaderModule | Promise<
 export interface EntryPoint {
     /** Archivo .java, relativo al proyecto. */
     file: string;
+    /** Nombre del método, o `<init>` para el constructor de la clase. */
     method: string;
+    /** Variable del método que necesitan las plantillas para registrar cosas (NeoForge y Forge). */
+    argument?: string;
 }
 
 /** Carpetas (relativas al proyecto, con `/`) y clases donde encajan las plantillas. */
@@ -161,6 +203,8 @@ export interface QuickTemplate {
 
 export interface TemplateRequest {
     templateId: string;
+    /** Loader del proyecto, para los módulos que sirven a varios. */
+    loader: string;
     minecraftVersion: string;
     modId: string;
     layout: CodeLayout;

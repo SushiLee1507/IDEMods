@@ -4,7 +4,7 @@ import { createContext } from './common.js';
 import { entity } from './entity.js';
 import { isSupported } from './versions.js';
 
-const TEMPLATES: QuickTemplate[] = [
+export const TEMPLATES: QuickTemplate[] = [
     {
         id: 'block',
         icon: 'symbol-method',

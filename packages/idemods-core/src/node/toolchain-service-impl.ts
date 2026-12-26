@@ -1,28 +1,18 @@
 import { inject, injectable } from '@theia/core/shared/inversify';
-import { InstalledToolchain, ProgressEvent, ToolchainError, ToolchainManager } from 'idemods-toolchain';
+import { InstalledToolchain, ToolchainError, ToolchainManager } from 'idemods-toolchain';
 import {
-    DiagnosticReportDto, JdkSummary, PrepareResult, RepairResult, ToolchainClient, ToolchainErrorDto, ToolchainService, ToolchainStatusDto
+    DiagnosticReportDto, JdkSummary, PrepareResult, RepairResult, ToolchainErrorDto, ToolchainService, ToolchainStatusDto
 } from '../common/toolchain-protocol.js';
+import { ProgressReporter } from './progress-reporter.js';
 
 export const IdeModsToolchainManager = Symbol('IdeModsToolchainManager');
 
 /** Una instancia por ventana conectada; el `ToolchainManager` es compartido. */
 @injectable()
-export class ToolchainServiceImpl implements ToolchainService {
+export class ToolchainServiceImpl extends ProgressReporter implements ToolchainService {
 
     @inject(IdeModsToolchainManager)
     protected readonly manager!: ToolchainManager;
-
-    protected client: ToolchainClient | undefined;
-    protected lastProgressSent = 0;
-
-    setClient(client: ToolchainClient | undefined): void {
-        this.client = client;
-    }
-
-    dispose(): void {
-        this.client = undefined;
-    }
 
     async getStatus(): Promise<ToolchainStatusDto> {
         const status = await this.manager.status();
@@ -31,7 +21,7 @@ export class ToolchainServiceImpl implements ToolchainService {
 
     async prepare(): Promise<PrepareResult> {
         try {
-            const jdk = await this.manager.ensureDefaultJdk(event => this.sendProgress(event));
+            const jdk = await this.manager.ensureDefaultJdk(this.sendProgress);
             return { ok: true, status: await this.statusDto(jdk) };
         } catch (error) {
             return { ok: false, error: toErrorDto(error) };
@@ -45,7 +35,7 @@ export class ToolchainServiceImpl implements ToolchainService {
 
     async repair(): Promise<RepairResult> {
         try {
-            const report = await this.manager.repair(event => this.sendProgress(event));
+            const report = await this.manager.repair(this.sendProgress);
             return { ok: true, report: { ok: report.ok, issues: report.issues, jdks: report.toolchains.map(summary) } };
         } catch (error) {
             return { ok: false, error: toErrorDto(error) };
@@ -60,16 +50,6 @@ export class ToolchainServiceImpl implements ToolchainService {
             javaHome: env?.JAVA_HOME,
             gradleHome: this.manager.paths.gradleHome
         };
-    }
-
-    /** Envía el progreso como mucho cada 200 ms para no saturar la conexión. */
-    protected sendProgress(event: ProgressEvent): void {
-        const now = Date.now();
-        if (event.phase === 'downloading' && now - this.lastProgressSent < 200) {
-            return;
-        }
-        this.lastProgressSent = now;
-        this.client?.onProgress(event);
     }
 }
 

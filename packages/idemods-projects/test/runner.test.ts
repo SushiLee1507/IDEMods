@@ -20,6 +20,14 @@ describe('clasificador de logs (RF-11)', () => {
         assert.equal(error.source, 'game');
     });
 
+    test('no asusta con la traza informativa de ForgeGradle', () => {
+        const c = new LogClassifier();
+        assert.equal(c.classify('java.lang.Exception: Cache miss! Stacktrace for Information Only').level, 'debug');
+        assert.equal(c.classify('\tat net.minecraftforge.mcmaven.impl.Mavenizer.checkCache(Mavenizer.java:94)').level, 'debug');
+        assert.equal(c.classify('java.lang.IllegalStateException: de verdad').level, 'error');
+        assert.equal(c.classify('\tat com.x.Mod.init(Mod.java:9)').level, 'error');
+    });
+
     test('enlaza los errores de compilación con su archivo y línea', () => {
         const entry = new LogClassifier().classify('C:\\mods\\mimod\\src\\main\\java\\com\\x\\MiMod.java:12: error: cannot find symbol');
         assert.equal(entry.level, 'error');
@@ -87,7 +95,8 @@ describe('Java del juego', () => {
 
     test('si coincide con el de Gradle no pide otro Java', async () => {
         const prepared = await prepareGradle(fakeToolchains(await tmp()), 25);
-        assert.ok(!prepared.args.some(a => a.includes('java.installations')));
+        assert.ok(!prepared.args.some(a => a.includes('java.installations.paths')));
+        assert.ok(prepared.args.includes('-Porg.gradle.java.installations.auto-detect=false'), 'tampoco usa los del sistema');
         assert.equal(prepared.env.IDEMODS_GAME_JAVA_VERSION, undefined);
     });
 
@@ -125,6 +134,13 @@ describe('ejecución de Gradle', () => {
         const run = runGradle({ projectDir: dir, args: ['build'], env: process.env, onLine: line => lines.push(line) });
         assert.equal(await run.done, 3);
         assert.deepEqual(lines.map(l => l.trim()).sort(), ['adios', 'hola build']);
+    });
+
+    test('quita los colores de terminal', async () => {
+        const dir = await fakeGradle({ windows: 'echo \u001b[1m\u001b[92mDONE\u001b[23;0m listo', posix: 'printf "\\033[1m\\033[92mDONE\\033[23;0m listo\\n"' });
+        const lines: string[] = [];
+        await runGradle({ projectDir: dir, args: [], env: process.env, onLine: line => lines.push(line.trim()) }).done;
+        assert.deepEqual(lines, ['DONE listo']);
     });
 
     test('admite espacios y símbolos en las rutas y los argumentos', async () => {

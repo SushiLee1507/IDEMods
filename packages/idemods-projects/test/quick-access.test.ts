@@ -135,3 +135,11 @@ describe('escribir una plantilla (RF-07)', () => {
         assert.equal(await fsp.readFile(path.join(dir, LAYOUT.main!.file), 'utf8'), 'package com.x;\nclass Mod {}\n');
     });
 });
+
+test('inserta en el constructor del mod (NeoForge y Forge)', () => {
+    const call = { where: 'main' as const, className: 'com.x.block.RubiBlock', statement: 'RubiBlock.register(modBus);' };
+    const source = 'package com.x;\n\nimport a.B;\n\npublic class Mod {\n\tstatic Mod other = new Mod(null) {};\n\n\tpublic Mod(IEventBus modBus) {\n\t\tlog();\n\t}\n}\n';
+    const result = insertCall(source, '<init>', call);
+    assert.match(result ?? '', /public Mod\(IEventBus modBus\) \{\n\t\tRubiBlock\.register\(modBus\);\n\t\tlog\(\);/);
+    assert.equal(insertCall(source.replace('log();', 'super();'), '<init>', call), undefined, 'super() debe ir primero');
+});

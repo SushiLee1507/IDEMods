@@ -1,0 +1,9 @@
+{
+  "id": "loader-quilt",
+  "version": "1.0.0",
+  "kind": "loader",
+  "loader": "quilt",
+  "displayName": "Quilt",
+  "main": "dist/index.js",
+  "apiVersion": 1
+}

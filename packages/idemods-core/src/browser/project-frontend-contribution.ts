@@ -1,6 +1,7 @@
 import { BoxLayout } from '@theia/core/shared/@lumino/widgets';
 import { ClipboardService } from '@theia/core/lib/browser/clipboard-service';
 import { ApplicationShell, CommonMenus, FrontendApplication, FrontendApplicationContribution } from '@theia/core/lib/browser';
+import { WindowService } from '@theia/core/lib/browser/window/window-service';
 import { CommandContribution, CommandRegistry, CommandService } from '@theia/core/lib/common/command';
 import { MenuContribution, MenuModelRegistry } from '@theia/core/lib/common/menu';
 import { MessageService } from '@theia/core/lib/common/message-service';
@@ -16,6 +17,7 @@ import { WORKSPACE_TRUST_TRUSTED_FOLDERS } from '@theia/workspace/lib/common/wor
 import { ProjectInfoDto, ProjectService } from '../common/project-protocol.js';
 import { ChangePlanDialog } from './change-plan-dialog.js';
 import { IdeModsToolbarWidget } from './idemods-toolbar-widget.js';
+import { LibrariesDialog } from './libraries-dialog.js';
 import { NewModDialog } from './new-mod-dialog.js';
 import { ManualStepsDialog, QuickAccessDialog } from './quick-access-dialog.js';
 import { IdeModsGameCommands, IdeModsProjectCommands } from './project-commands.js';
@@ -39,6 +41,7 @@ export class ProjectFrontendContribution implements FrontendApplicationContribut
     @inject(ApplicationShell) protected readonly shell!: ApplicationShell;
     @inject(EditorManager) protected readonly editors!: EditorManager;
     @inject(ClipboardService) protected readonly clipboard!: ClipboardService;
+    @inject(WindowService) protected readonly windows!: WindowService;
     @inject(CommandService) protected readonly commands!: CommandService;
 
     onStart(app: FrontendApplication): void {
@@ -55,6 +58,10 @@ export class ProjectFrontendContribution implements FrontendApplicationContribut
         });
         registry.registerCommand(IdeModsProjectCommands.QUICK_ACCESS, {
             execute: () => this.quickAccess(),
+            isEnabled: () => !!this.state.project
+        });
+        registry.registerCommand(IdeModsProjectCommands.LIBRARIES, {
+            execute: () => this.libraries(),
             isEnabled: () => !!this.state.project
         });
         registry.registerCommand(IdeModsProjectCommands.CHANGE_LOADER, {
@@ -74,6 +81,24 @@ export class ProjectFrontendContribution implements FrontendApplicationContribut
             label: IdeModsProjectCommands.QUICK_ACCESS.label,
             order: '1'
         });
+        menus.registerMenuAction([...CommonMenus.FILE, '0_idemods'], {
+            commandId: IdeModsProjectCommands.LIBRARIES.id,
+            label: IdeModsProjectCommands.LIBRARIES.label,
+            order: '2'
+        });
+    }
+
+    async libraries(): Promise<void> {
+        const project = this.state.project;
+        if (!project) {
+            return;
+        }
+        const dialog = new LibrariesDialog(this.service, project, url => this.windows.openNewWindow(url, { external: true }));
+        const opened = dialog.open();
+        dialog.load();
+        if (await opened) {
+            this.messages.info(nls.localize('idemods/libraries/done', 'The libraries of {0} were updated. They are downloaded the next time you run it.', project.name));
+        }
     }
 
     /** CU-03: elige una plantilla, le pone nombre y abre el código creado. */
@@ -169,7 +194,7 @@ export class ProjectFrontendContribution implements FrontendApplicationContribut
         const items: QuickPickItem[] = versions.value.map(v => ({
             id: v.id,
             label: v.id,
-            description: v.id === project.dependencies.minecraft ? current : (v.stable ? undefined : 'snapshot')
+            description: v.id === project.dependencies.minecraft ? current : (v.stable ? undefined : nls.localize('idemods/project/unstable', 'test version'))
         }));
         if (!includeUnstable) {
             items.push({ id: SHOW_UNSTABLE, label: `$(eye) ${nls.localize('idemods/newMod/showUnstable', 'Show snapshots and test versions')}` });

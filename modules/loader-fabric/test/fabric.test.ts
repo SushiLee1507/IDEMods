@@ -7,8 +7,8 @@ import { describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import type { LoaderModule, ModuleContext } from 'idemods-module-api';
 import { activate } from '../src/index.js';
-import { parseProperties, updateProperties } from '../src/project.js';
-import { fabricApiBranch, fallbackJavaVersion, isUnobfuscated, pickFabricApi } from '../src/versions.js';
+import { fallbackJavaVersion, parseProperties, updateProperties } from 'idemods-loader-kit';
+import { fabricApiBranch, isUnobfuscated, pickFabricApi } from '../src/versions.js';
 
 const MODULE_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -49,7 +49,7 @@ function fakeContext(): ModuleContext {
     };
 }
 
-const SPEC = { name: 'Mi Primer Mod', modId: 'mi-primer-mod', packageName: 'com.ejemplo.miprimermod', loader: 'fabric', minecraftVersion: '1.21.1' };
+const SPEC = { name: 'Mi Primer Mod', modId: 'mi_primer_mod', packageName: 'com.ejemplo.miprimermod', loader: 'fabric', minecraftVersion: '1.21.1' };
 
 async function tmp(): Promise<string> {
     return fsp.mkdtemp(path.join(os.tmpdir(), 'idemods-fabric-'));
@@ -133,7 +133,7 @@ describe('módulo Fabric', () => {
         assert.match(wrapper, /distributionSha256Sum=21bd5da2/);
 
         const snapshot = await loader.readProject(dir);
-        assert.equal(snapshot?.modId, 'mi-primer-mod');
+        assert.equal(snapshot?.modId, 'mi_primer_mod');
         assert.deepEqual(snapshot?.dependencies, deps);
     });
 
@@ -173,7 +173,7 @@ describe('módulo Fabric', () => {
 describe('Gradle wrapper incluido', () => {
     test('gradle-wrapper.jar coincide con el checksum oficial de Gradle', async () => {
         const meta = JSON.parse(await fsp.readFile(path.join(MODULE_DIR, 'fabric-meta.json'), 'utf8'));
-        const jar = await fsp.readFile(path.join(MODULE_DIR, 'templates', 'wrapper', 'gradle-wrapper.jar'));
+        const jar = await fsp.readFile(path.join(MODULE_DIR, 'dist', 'wrapper', 'gradle-wrapper.jar'));
         assert.equal(crypto.createHash('sha256').update(jar).digest('hex'), meta.gradle.wrapperJarSha256);
     });
 });

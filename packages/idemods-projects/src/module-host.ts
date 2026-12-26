@@ -1,7 +1,7 @@
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { LoaderModule, MODULE_API_VERSION, ModuleContext, ModuleManifest, TemplateModule } from 'idemods-module-api';
+import { compareVersions, LibrariesModule, LoaderModule, MODULE_API_VERSION, ModuleContext, ModuleManifest, TemplateModule } from 'idemods-module-api';
 import { ProjectError } from './errors.js';
 
 export interface DiscoveredModule {
@@ -22,11 +22,13 @@ export interface LoaderInfo {
 
 export interface ModuleHostOptions {
     /**
-     * Carpetas donde buscar módulos, por prioridad: si dos tienen el mismo `id`,
-     * gana la primera (así una versión actualizada en la carpeta del usuario
-     * sustituye a la incluida con la app).
+     * Carpetas donde buscar módulos. Si dos tienen el mismo `id` gana la versión más
+     * nueva y, a igual versión, la primera carpeta: así vale tanto un módulo actualizado
+     * por el usuario como uno más reciente que venga con una actualización del IDE.
      */
     searchPaths: string[];
+    /** Carpetas que ganan siempre, sea cual sea la versión (desarrollo de módulos). */
+    overridePaths?: string[];
     createContext: (module: DiscoveredModule) => ModuleContext;
 }
 
@@ -35,6 +37,7 @@ const LOADER_METHODS: Array<keyof LoaderModule> = [
 ];
 
 const TEMPLATE_METHODS: Array<keyof TemplateModule> = ['listTemplates', 'generate'];
+const LIBRARIES_METHODS: Array<keyof LibrariesModule> = ['listLibraries', 'resolve'];
 
 /**
  * Descubre y carga módulos en tiempo de ejecución (RF-17, RNF-04). El núcleo no
@@ -47,6 +50,7 @@ export class ModuleHost {
     protected discovered: Promise<{ modules: DiscoveredModule[]; problems: ModuleLoadProblem[] }> | undefined;
     protected readonly loaders = new Map<string, Promise<LoaderModule>>();
     protected readonly templates = new Map<string, Promise<TemplateModule>>();
+    protected libraries: Promise<LibrariesModule | undefined> | undefined;
 
     constructor(protected readonly options: ModuleHostOptions) { }
 
@@ -60,6 +64,7 @@ export class ModuleHost {
         this.discovered = undefined;
         this.loaders.clear();
         this.templates.clear();
+        this.libraries = undefined;
     }
 
     async listLoaders(): Promise<LoaderInfo[]> {
@@ -113,12 +118,28 @@ export class ModuleHost {
         return ok;
     }
 
+    /** Catálogo de librerías comunes, si hay un módulo que lo aporte. */
+    getLibraries(): Promise<LibrariesModule | undefined> {
+        if (!this.libraries) {
+            const loading = this.activateLibraries();
+            this.libraries = loading;
+            loading.catch(() => { this.libraries = undefined; });
+        }
+        return this.libraries;
+    }
+
+    protected async activateLibraries(): Promise<LibrariesModule | undefined> {
+        const module = (await this.discover()).modules.find(m => m.manifest.kind === 'libraries');
+        return module && this.activate<LibrariesModule>(module, LIBRARIES_METHODS);
+    }
+
     protected async activate<T extends object>(module: DiscoveredModule, methods: Array<keyof T>): Promise<T> {
-        const { id, main } = module.manifest;
+        const { id, main, version } = module.manifest;
         const entry = path.resolve(module.dir, main);
+        // La versión en la dirección hace que, tras actualizar un módulo, se cargue el código nuevo.
         let exported: { activate?: (context: ModuleContext) => T | Promise<T> };
         try {
-            exported = await import(pathToFileURL(entry).href);
+            exported = await import(`${pathToFileURL(entry).href}?v=${encodeURIComponent(version)}`);
         } catch (error) {
             throw new ProjectError('MODULE_FAILED', `No se pudo cargar el módulo ${id}: ${(error as Error).message}`, { moduleId: id }, { cause: error });
         }
@@ -136,7 +157,8 @@ export class ModuleHost {
     protected async doDiscover(): Promise<{ modules: DiscoveredModule[]; problems: ModuleLoadProblem[] }> {
         const modules = new Map<string, DiscoveredModule>();
         const problems: ModuleLoadProblem[] = [];
-        for (const searchPath of this.options.searchPaths) {
+        const overrides = this.options.overridePaths ?? [];
+        for (const searchPath of [...overrides, ...this.options.searchPaths]) {
             let entries: string[];
             try {
                 entries = (await fsp.readdir(searchPath, { withFileTypes: true })).filter(e => e.isDirectory()).map(e => e.name).sort();
@@ -153,7 +175,9 @@ export class ModuleHost {
                     problems.push({ dir, message: result });
                     continue;
                 }
-                if (!modules.has(result.id)) {
+                const current = modules.get(result.id);
+                const pinned = current && overrides.includes(path.dirname(current.dir));
+                if (!current || (!pinned && compareVersions(result.version, current.manifest.version) > 0)) {
                     modules.set(result.id, { manifest: result, dir });
                 }
             }

@@ -1,0 +1,9 @@
+{
+  "id": "loader-neoforge",
+  "version": "1.0.0",
+  "kind": "loader",
+  "loader": "neoforge",
+  "displayName": "NeoForge",
+  "main": "dist/index.js",
+  "apiVersion": 1
+}

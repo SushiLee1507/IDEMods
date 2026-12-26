@@ -4,6 +4,19 @@ import { eggColors, entityTexture, spawnEggTexture } from './textures.js';
 
 /** Criatura pacífica de cuatro patas con modelo, textura y huevo propios. */
 export function entity(c: Context): TemplateOutput {
+    return entityOutput(c, c.mojang
+        ? { entity: mojangEntity, model: mojangModel, renderer: mojangRenderer }
+        : { entity: yarnEntity, model: yarnModel, renderer: yarnRenderer }, () => 'register();');
+}
+
+export interface EntityCode {
+    entity(c: Context, packageName: string, names: Names): string;
+    model(c: Context, packageName: string, entityPackage: string, names: Names): string;
+    renderer(c: Context, packageName: string, entityPackage: string, names: Names): string;
+}
+
+/** Recursos de la entidad, iguales en todos los loaders, con el código Java que se indique. */
+export function entityOutput(c: Context, code: EntityCode, registration: (where: 'main' | 'client') => string): TemplateOutput {
     const packageName = `${c.layout.packageName}.entity`;
     // En proyectos con código de cliente separado, el paquete también lleva `client`.
     const clientPackage = `${c.layout.packageName}.client.entity`;
@@ -18,14 +31,14 @@ export function entity(c: Context): TemplateOutput {
 
     return {
         files: [
-            { path: open, content: c.mojang ? mojangEntity(c, packageName, names) : yarnEntity(c, packageName, names) },
+            { path: open, content: code.entity(c, packageName, names) },
             {
                 path: javaPath(c.layout.clientJava, clientPackage, names.model),
-                content: c.mojang ? mojangModel(c, clientPackage, packageName, names) : yarnModel(c, clientPackage, packageName, names)
+                content: code.model(c, clientPackage, packageName, names)
             },
             {
                 path: javaPath(c.layout.clientJava, clientPackage, names.renderer),
-                content: c.mojang ? mojangRenderer(c, clientPackage, packageName, names) : yarnRenderer(c, clientPackage, packageName, names)
+                content: code.renderer(c, clientPackage, packageName, names)
             },
             { path: `${assets}/textures/entity/${c.elementId}.png`, content: entityTexture(id) },
             {
@@ -44,16 +57,16 @@ export function entity(c: Context): TemplateOutput {
             [`item.${c.modId}.${egg}`]: { es: `Huevo generador de ${c.name}`, en: `${c.name} Spawn Egg` }
         }),
         calls: [
-            { where: 'main', className: `${packageName}.${names.entity}`, statement: `${names.entity}.register();` },
-            { where: 'client', className: `${clientPackage}.${names.renderer}`, statement: `${names.renderer}.register();` }
+            { where: 'main', className: `${packageName}.${names.entity}`, statement: `${names.entity}.${registration('main')}` },
+            { where: 'client', className: `${clientPackage}.${names.renderer}`, statement: `${names.renderer}.${registration('client')}` }
         ],
         open
     };
 }
 
-interface Names { entity: string; model: string; renderer: string }
+export interface Names { entity: string; model: string; renderer: string }
 
-function entityDoc(c: Context, names: Names): string {
+export function entityDoc(c: Context, names: Names): string {
     return `/**
  * ${c.name}: ${c.t('criatura pacífica que pasea, mira a los jugadores y huye si la golpean.', 'peaceful creature that wanders, looks at players and flees when hit.')}
  *
@@ -195,7 +208,7 @@ const LEGS: Array<[string, string, string, number, number]> = [
     ['right_front_leg', 'rightFrontLeg', '', -2.5, -3], ['left_front_leg', 'leftFrontLeg', '', 2.5, -3]
 ];
 
-function modelDoc(c: Context): string {
+export function modelDoc(c: Context): string {
     return `/**
  * ${c.t('Forma de la entidad, hecha con cajas. Las medidas son píxeles (16 = un bloque) y el', 'Shape of the entity, made of boxes. Sizes are pixels (16 = one block) and the')}
  * ${c.t('eje Y va hacia abajo: el suelo está en 24.', 'Y axis points down: the ground is at 24.')}
@@ -203,7 +216,7 @@ function modelDoc(c: Context): string {
 }
 
 /** Las cajas del modelo: iguales con nombres de Yarn y de Mojang, salvo los métodos. */
-function boxes(c: Context, add: string, builder: string, uv: string, box: string, pose: string): string {
+export function boxes(c: Context, add: string, builder: string, uv: string, box: string, pose: string): string {
     const part = (name: string, u: number, v: number, cube: string, at: string): string =>
         `		root.${add}("${name}", ${builder}.create().${uv}(${u}, ${v}).${box}(${cube}), ${pose}(${at}));`;
     return lines(
@@ -213,14 +226,14 @@ function boxes(c: Context, add: string, builder: string, uv: string, box: string
         ...LEGS.map(([name, , , x, z]) => part(name, 40, 16, '-1.5f, 0.0f, -1.5f, 3.0f, 6.0f, 3.0f', `${x.toFixed(1)}f, 18.0f, ${z.toFixed(1)}f`)));
 }
 
-function fields(root: string, get: string): { declare: string; assign: string } {
+export function fields(root: string, get: string): { declare: string; assign: string } {
     return {
         declare: ['head', ...LEGS.map(l => l[1])].map(f => `	private final ModelPart ${f};`).join('\n'),
         assign: [['head', 'head'], ...LEGS.map(l => [l[1], l[0]])].map(([f, name]) => `		this.${f} = ${root}.${get}("${name}");`).join('\n')
     };
 }
 
-function animation(c: Context, math: string, rot: [string, string], values: { yaw: string; pitch: string; time: string; amount: string }): string {
+export function animation(c: Context, math: string, rot: [string, string], values: { yaw: string; pitch: string; time: string; amount: string }): string {
     const swing = (leg: string, sign: string): string => `		${leg}.${rot[0]} = ${sign}swing;`;
     return lines(
         c.t('		// La cabeza sigue la mirada (los ángulos se dan en radianes).', '		// The head follows the look direction (angles are in radians).'),
@@ -275,7 +288,7 @@ function yarnModel(c: Context, packageName: string, entityPackage: string, names
         '}'));
 }
 
-function mojangModel(c: Context, packageName: string, _entityPackage: string, names: Names): string {
+export function mojangModel(c: Context, packageName: string, _entityPackage: string, names: Names): string {
     const { declare, assign } = fields('root', 'getChild');
     return javaClass(packageName, [
         'net.minecraft.client.model.EntityModel', 'net.minecraft.client.model.geom.ModelPart', 'net.minecraft.client.model.geom.PartPose',

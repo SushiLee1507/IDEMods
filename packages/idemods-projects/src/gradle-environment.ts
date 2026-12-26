@@ -27,17 +27,16 @@ export async function prepareGradle(toolchains: ToolchainManager, gameJava: numb
         '--console=plain',
         '--init-script', initScript,
         // Los procesos que Gradle deja en espera se cierran a los 10 minutos, no a las 3 horas.
-        '-Dorg.gradle.daemon.idletimeout=600000'
+        '-Dorg.gradle.daemon.idletimeout=600000',
+        // Solo los Java de IDEMods: el resultado no depende de lo que haya instalado en el PC (RNF-07).
+        '-Porg.gradle.java.installations.auto-detect=false',
+        '-Porg.gradle.java.installations.auto-download=false'
     ];
     if (gameJava !== gradleJdk.major) {
         const gameJdk = await toolchains.ensureJdk(gameJava, onProgress);
         const gameHome = (await toolchains.environmentFor(gameJdk, {})).JAVA_HOME!;
         env.IDEMODS_GAME_JAVA_VERSION = String(gameJdk.major);
-        args.push(
-            `-Porg.gradle.java.installations.paths=${gameHome}`,
-            '-Porg.gradle.java.installations.auto-detect=false',
-            '-Porg.gradle.java.installations.auto-download=false'
-        );
+        args.push(`-Porg.gradle.java.installations.paths=${gameHome}`);
     }
     return { env, args, javaHome: env.JAVA_HOME!, gradleJava: gradleJdk.major, gameJava };
 }

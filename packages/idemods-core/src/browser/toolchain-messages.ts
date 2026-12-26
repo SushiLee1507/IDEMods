@@ -3,6 +3,14 @@ import { DiagnosticIssueDto, ToolchainProgressDto } from '../common/toolchain-pr
 
 /** `jdk-25` → `Java 25`. */
 export function toolchainLabel(id: string | undefined): string {
+    switch (id) {
+        case 'git':
+            return 'Git';
+        case 'idemods':
+            return 'IDEMods';
+        case 'modules':
+            return nls.localize('idemods/updates/modulesLabel', 'the modules');
+    }
     const major = /^jdk-(\d+)$/.exec(id ?? '')?.[1];
     return major ? `Java ${major}` : 'Java';
 }
@@ -16,6 +24,9 @@ export function phaseMessage(progress: ToolchainProgressDto | undefined): string
     switch (progress?.phase) {
         case undefined:
         case 'resolving':
+            if (progress?.toolchain === 'git') {
+                return nls.localize('idemods/toolchain/phase/resolvingGit', 'Looking for the latest version of Git…');
+            }
             return nls.localize('idemods/toolchain/phase/resolving', 'Checking which Java version Minecraft needs…');
         case 'downloading':
             return progress.total

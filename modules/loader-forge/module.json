@@ -1,0 +1,9 @@
+{
+  "id": "loader-forge",
+  "version": "1.0.0",
+  "kind": "loader",
+  "loader": "forge",
+  "displayName": "Forge",
+  "main": "dist/index.js",
+  "apiVersion": 1
+}

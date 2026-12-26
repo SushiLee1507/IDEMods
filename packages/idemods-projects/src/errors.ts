@@ -7,7 +7,8 @@ export type ProjectErrorCode =
     | 'MODULE_FAILED'
     | 'TEMPLATES_UNAVAILABLE'
     | 'ELEMENT_EXISTS'
-    | 'INVALID_PROJECT_JSON';
+    | 'INVALID_PROJECT_JSON'
+    | 'LIBRARY_UNAVAILABLE';
 
 export class ProjectError extends Error {
     constructor(readonly code: ProjectErrorCode, message: string, readonly detail: Record<string, unknown> = {}, options?: { cause?: unknown }) {

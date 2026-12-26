@@ -1,0 +1,9 @@
+{
+  "id": "templates-forge",
+  "version": "1.0.0",
+  "kind": "templates",
+  "loaders": ["neoforge", "forge"],
+  "displayName": "Plantillas de NeoForge y Forge",
+  "main": "dist/index.js",
+  "apiVersion": 1
+}

@@ -1,7 +1,7 @@
 {
   "private": true,
   "name": "idemods-toolchain",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Descargas verificadas, JDKs aislados y diagnóstico del entorno de IDEMods",
   "type": "module",
   "main": "lib/src/index.js",
@@ -11,6 +11,7 @@
     "./package.json": "./package.json"
   },
   "dependencies": {
+    "idemods-module-api": "1.0.0",
     "extract-zip": "^2.0.1",
     "tar": "^7.5.23"
   },

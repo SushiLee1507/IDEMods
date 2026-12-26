@@ -233,7 +233,7 @@ export class NewModDialog extends IdeModsDialog<ProjectInfoDto | undefined> {
                         this.version = e.target.value;
                         this.loadDependencies();
                     }}>
-                        {this.versions.map(v => <option key={v.id} value={v.id}>{v.stable ? v.id : `${v.id} (snapshot)`}</option>)}
+                        {this.versions.map(v => <option key={v.id} value={v.id}>{v.stable ? v.id : `${v.id} (${nls.localize('idemods/project/unstable', 'test version')})`}</option>)}
                     </select>
                 </label>
             </div>
@@ -257,6 +257,7 @@ export class NewModDialog extends IdeModsDialog<ProjectInfoDto | undefined> {
                 </span>}
             </div>
             {this.renderDependencies()}
+            {this.creating && <p style={hint}>{nls.localize('idemods/newMod/firstTime', 'The first time you use a version its Java is downloaded. It can take about a minute.')}</p>}
             {this.loadError && <p style={problem}>{projectErrorMessage(this.loadError)}</p>}
             {this.createError && <p style={problem}>{projectErrorMessage(this.createError)}</p>}
         </div>;

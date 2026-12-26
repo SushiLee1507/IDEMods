@@ -1,6 +1,8 @@
 export * from './adoptium.js';
 export * from './download.js';
 export * from './errors.js';
+export * from './git.js';
+export * from './github.js';
 export * from './http.js';
 export * from './install.js';
 export * from './jdk.js';
@@ -8,4 +10,5 @@ export * from './manifest.js';
 export * from './mojang.js';
 export * from './paths.js';
 export * from './toolchain-manager.js';
+export * from './updates.js';
 export { directoryFingerprint, hashFile } from './fs-utils.js';

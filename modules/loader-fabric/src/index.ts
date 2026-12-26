@@ -1,25 +1,26 @@
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import type {
-    CodeLayout, DependencySet, GameVersion, LoaderModule, LocalizedText, ModuleContext, NewModSpec
+    CodeLayout, DependencyEntry, DependencySet, GameVersion, LoaderModule, LocalizedText, ModuleContext, NewModSpec, ProjectSnapshot, ResolvedLibrary
 } from 'idemods-module-api';
+import { classNameFor, dep, fallbackJavaVersion, parseMavenVersions, projectWriter, versionParts, writeGradleWrapper, writeLibraries } from 'idemods-loader-kit';
+import { buildGradle, clientClass, fabricModJson, FABRIC, type Flavor, gradleProperties, mainClass, settingsGradle } from './generate.js';
 import {
-    buildGradle, classNameFor, clientClass, fabricModJson, GITIGNORE, gradleProperties, mainClass, settingsGradle, wrapperProperties
-} from './generate.js';
-import { applyFabricDependencies, entry, fabricCodeLayout, readFabricProject } from './project.js';
-import {
-    fallbackJavaVersion, isSupportedGameVersion, isUnobfuscated, parseMavenVersions, pickFabricApi, supportsSplitSources, versionParts
-} from './versions.js';
+    applyLoomDependencies, editMetadata, entry, loomCodeLayout, minecraftRange, type ModMetadata, readFabricMetadata, readLoomProject
+} from './project.js';
+import { isSupportedGameVersion, isUnobfuscated, pickFabricApi, supportsSplitSources } from './versions.js';
 
-interface FabricMeta {
+export interface FabricMeta {
     loomVersion: string;
     gradle: { version: string; distributionSha256: string; wrapperJarSha256: string };
     meta: string;
     maven: string;
+    /** De dónde salen los mappings, si no es de `meta`. */
+    yarn?: string;
 }
 
-interface MetaGameVersion { version: string; stable: boolean }
-interface MetaLoaderVersion { version: string; stable: boolean }
+export interface MetaGameVersion { version: string; stable: boolean }
+export interface MetaLoaderVersion { version: string; stable: boolean }
 interface MetaYarnVersion { version: string }
 
 export async function activate(context: ModuleContext): Promise<LoaderModule> {
@@ -27,9 +28,11 @@ export async function activate(context: ModuleContext): Promise<LoaderModule> {
     return new FabricLoader(context, meta);
 }
 
-class FabricLoader implements LoaderModule {
-    readonly id = 'fabric';
-    readonly displayName = 'Fabric';
+/** Loader para Fabric. Quilt parte de esta clase y cambia lo que tiene distinto. */
+export class FabricLoader implements LoaderModule {
+    readonly id: string = 'fabric';
+    readonly displayName: string = 'Fabric';
+    protected readonly flavor: Flavor = FABRIC;
     readonly tasks = {
         run: 'runClient',
         debug: 'runClient',
@@ -51,32 +54,42 @@ class FabricLoader implements LoaderModule {
             .map(v => ({ id: v.version, stable: v.stable }));
     }
 
+    protected loaderVersions(): Promise<MetaLoaderVersion[]> {
+        return this.context.fetchJson<MetaLoaderVersion[]>(`${this.meta.meta}/v2/versions/loader`);
+    }
+
+    /** Entradas del loader y de su plugin de Gradle. */
+    protected toolEntries(loaderVersion: string): { loader: DependencyEntry; loom: DependencyEntry } {
+        return { loader: entry('loader', loaderVersion), loom: entry('loom', this.meta.loomVersion) };
+    }
+
     async resolveDependencies(minecraftVersion: string): Promise<DependencySet> {
         const [games, loaders, apiXml, java] = await Promise.all([
             this.gameVersions(),
-            this.context.fetchJson<MetaLoaderVersion[]>(`${this.meta.meta}/v2/versions/loader`),
+            this.loaderVersions(),
             this.context.fetchText(`${this.meta.maven}/net/fabricmc/fabric-api/fabric-api/maven-metadata.xml`),
             this.javaFor(minecraftVersion)
         ]);
         const game = games.find(g => g.version === minecraftVersion);
         if (!game) {
-            throw new Error(`Fabric no soporta Minecraft ${minecraftVersion}`);
+            throw new Error(`${this.displayName} no soporta Minecraft ${minecraftVersion}`);
         }
         const loader = (game.stable ? loaders.find(l => l.stable) : undefined) ?? loaders[0];
         const api = pickFabricApi(parseMavenVersions(apiXml), minecraftVersion);
         if (!loader || !api) {
-            throw new Error(`No hay Fabric Loader o Fabric API para Minecraft ${minecraftVersion}`);
+            throw new Error(`No hay ${this.displayName} Loader o Fabric API para Minecraft ${minecraftVersion}`);
         }
-        const entries = [entry('loader', loader.version)];
+        const tools = this.toolEntries(loader.version);
+        const entries = [tools.loader];
         if (!isUnobfuscated(minecraftVersion)) {
-            const yarn = await this.context.fetchJson<MetaYarnVersion[]>(`${this.meta.meta}/v2/versions/yarn/${encodeURIComponent(minecraftVersion)}`);
+            const yarn = await this.context.fetchJson<MetaYarnVersion[]>(`${this.meta.yarn ?? this.meta.meta}/v2/versions/yarn/${encodeURIComponent(minecraftVersion)}`);
             if (!yarn[0]) {
                 throw new Error(`No hay mappings de Yarn para Minecraft ${minecraftVersion}`);
             }
             entries.push(entry('yarn', yarn[0].version));
         }
-        entries.push(entry('fabric-api', api), entry('loom', this.meta.loomVersion), entry('gradle', this.meta.gradle.version));
-        return { loader: 'fabric', minecraft: minecraftVersion, java, entries };
+        entries.push(entry('fabric-api', api), tools.loom, entry('gradle', this.meta.gradle.version));
+        return { loader: this.id, minecraft: minecraftVersion, java, entries };
     }
 
     protected async javaFor(minecraftVersion: string): Promise<number> {
@@ -121,41 +134,60 @@ class FabricLoader implements LoaderModule {
         const games = await this.gameVersions();
         const stable = games.find(g => g.version === deps.minecraft)?.stable ?? true;
         const className = classNameFor(spec.modId);
-        const packagePath = spec.packageName.split('.');
-        const write = async (relative: string, content: string | Buffer): Promise<void> => {
-            const file = path.join(targetDir, relative);
-            await fsp.mkdir(path.dirname(file), { recursive: true });
-            await fsp.writeFile(file, content);
-        };
+        const packagePath = spec.packageName.split('.').join('/');
+        const write = projectWriter(targetDir);
 
-        await write('settings.gradle', settingsGradle(spec));
-        await write('build.gradle', buildGradle(spec, deps));
-        await write('gradle.properties', gradleProperties(spec, deps));
-        await write('.gitignore', GITIGNORE);
-        await write(path.join('gradle', 'wrapper', 'gradle-wrapper.properties'), wrapperProperties(this.meta.gradle.version, this.meta.gradle.distributionSha256));
-
-        const wrapperDir = path.join(this.context.moduleDir, 'templates', 'wrapper');
-        await write('gradlew', await fsp.readFile(path.join(wrapperDir, 'gradlew')));
-        await write('gradlew.bat', await fsp.readFile(path.join(wrapperDir, 'gradlew.bat')));
-        await write(path.join('gradle', 'wrapper', 'gradle-wrapper.jar'), await fsp.readFile(path.join(wrapperDir, 'gradle-wrapper.jar')));
-        await fsp.chmod(path.join(targetDir, 'gradlew'), 0o755).catch(() => undefined);
-
-        await write(path.join('src', 'main', 'resources', 'fabric.mod.json'), fabricModJson(spec, deps, stable));
-        await write(path.join('src', 'main', 'java', ...packagePath, `${className}.java`), mainClass(spec, deps));
+        await write('settings.gradle', settingsGradle(spec, this.flavor));
+        await write('build.gradle', buildGradle(spec, deps, this.flavor));
+        await write('gradle.properties', gradleProperties(spec, deps, this.flavor));
+        await writeGradleWrapper(targetDir, this.context.moduleDir, this.meta.gradle);
+        await write(`src/main/resources/${this.flavor.metadataFile}`, this.modMetadata(spec, deps, stable));
+        await write(`src/main/java/${packagePath}/${className}.java`, mainClass(spec, deps, this.flavor));
         if (supportsSplitSources(deps.minecraft)) {
-            await write(path.join('src', 'client', 'java', ...packagePath, 'client', `${className}Client.java`), clientClass(spec));
+            await write(`src/client/java/${packagePath}/client/${className}Client.java`, clientClass(spec));
         }
     }
 
-    codeLayout(projectDir: string): Promise<CodeLayout | undefined> {
-        return fabricCodeLayout(projectDir);
+    protected modMetadata(spec: NewModSpec, deps: DependencySet, stable: boolean): string {
+        return fabricModJson(spec, deps, stable);
     }
 
-    readProject(projectDir: string): ReturnType<LoaderModule['readProject']> {
-        return readFabricProject(projectDir);
+    protected readMetadata(projectDir: string): Promise<ModMetadata | undefined> {
+        return readFabricMetadata(projectDir);
     }
 
-    applyDependencies(projectDir: string, deps: DependencySet): Promise<void> {
-        return applyFabricDependencies(projectDir, deps, { gradleSha256: this.meta.gradle.distributionSha256 });
+    async codeLayout(projectDir: string): Promise<CodeLayout | undefined> {
+        return loomCodeLayout(projectDir, await this.readMetadata(projectDir));
+    }
+
+    async readProject(projectDir: string): Promise<ProjectSnapshot | undefined> {
+        return readLoomProject(projectDir, this.flavor, await this.readMetadata(projectDir));
+    }
+
+    async applyDependencies(projectDir: string, deps: DependencySet): Promise<void> {
+        await applyLoomDependencies(projectDir, deps, this.flavor, this.meta.gradle.distributionSha256);
+        await this.updateMetadata(projectDir, {
+            fabricloader: `>=${dep(deps, 'loader')}`,
+            minecraft: minecraftRange(deps.minecraft),
+            java: `>=${deps.java}`
+        });
+    }
+
+    async applyLibraries(projectDir: string, libraries: ResolvedLibrary[], removedModIds: string[]): Promise<void> {
+        const project = await this.readProject(projectDir);
+        const unobfuscated = isUnobfuscated(project?.dependencies.minecraft ?? '');
+        await writeLibraries(projectDir, libraries, unobfuscated ? 'implementation' : 'modImplementation');
+        await this.updateMetadata(projectDir, {
+            ...Object.fromEntries(removedModIds.map(id => [id, undefined])),
+            ...Object.fromEntries(libraries.flatMap(l => l.modId ? [[l.modId, '*']] : []))
+        });
+    }
+
+    /** Cambia lo que el mod declara necesitar; `undefined` lo quita. */
+    protected updateMetadata(projectDir: string, depends: Record<string, string | undefined>): Promise<void> {
+        return editMetadata(projectDir, this.flavor.metadataFile, json => {
+            // JSON.stringify no escribe las claves con valor `undefined`.
+            json.depends = { ...json.depends as object, ...depends };
+        });
     }
 }

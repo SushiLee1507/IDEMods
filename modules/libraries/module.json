@@ -1,0 +1,8 @@
+{
+  "id": "libraries",
+  "version": "1.0.0",
+  "kind": "libraries",
+  "displayName": "Librerías comunes",
+  "main": "dist/index.js",
+  "apiVersion": 1
+}

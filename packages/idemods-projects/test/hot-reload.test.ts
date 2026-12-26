@@ -119,4 +119,13 @@ public class Juego {
         assert.equal(child.exitCode, null, 'el programa sigue vivo');
         assert.ok(!output.includes('version-tres'));
     });
+
+    test('encuentra las clases que ForgeGradle junta con los recursos', async () => {
+        const dir = await tmp();
+        const main = path.join(dir, 'build', 'sourceSets', 'main');
+        await fsp.mkdir(path.join(main, 'demo'), { recursive: true });
+        await fsp.writeFile(path.join(main, 'demo', 'Mod.class'), 'x');
+        await fsp.writeFile(path.join(main, 'pack.mcmeta'), '{}');
+        assert.deepEqual([...(await scanClasses(dir)).keys()], ['demo.Mod']);
+    });
 });

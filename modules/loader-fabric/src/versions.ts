@@ -1,13 +1,10 @@
+import { versionParts } from 'idemods-loader-kit';
+
 /**
  * Reglas de versiones de Fabric. Reproducen la lógica del generador oficial de
  * plantillas (fabricmc.net/develop/template) para que los proyectos de IDEMods
  * sean equivalentes a los que crea Fabric.
  */
-
-/** `1.21.4-pre1` → [1, 21, 4]; `26.3` → [26, 3]. Las snapshots (`25w14a`) dan NaN. */
-export function versionParts(version: string): number[] {
-    return version.split('-')[0].split('.').map(part => parseInt(part, 10));
-}
 
 /** Desde Minecraft 26 el juego se publica sin ofuscar: no hacen falta mappings. */
 export function isUnobfuscated(version: string): boolean {
@@ -27,24 +24,6 @@ export function supportsSplitSources(version: string): boolean {
 /** Minecraft incluye SLF4J desde 1.18; antes se usa Log4j. */
 export function supportsSlf4j(version: string): boolean {
     return atLeastMinor(version, 18);
-}
-
-/** Tabla de respaldo por si no se pueden leer los metadatos de Mojang. */
-export function fallbackJavaVersion(version: string): number {
-    const [major, minor, patch] = versionParts(version);
-    if (major >= 26) {
-        return 25;
-    }
-    if (minor <= 16) {
-        return 8;
-    }
-    if (minor === 17) {
-        return 16;
-    }
-    if (minor <= 19 || (minor === 20 && (patch || 0) <= 4)) {
-        return 17;
-    }
-    return 21;
 }
 
 const SNAPSHOT_BRANCHES: Array<[string, string]> = [
@@ -94,11 +73,6 @@ export function pickFabricApi(apiVersions: string[], minecraftVersion: string): 
     }
     const branch = fabricApiBranch(minecraftVersion);
     return apiVersions.filter(v => v.endsWith(`+${branch}`) || v.endsWith(`-${branch}`)).pop();
-}
-
-/** Extrae las versiones de un `maven-metadata.xml`. */
-export function parseMavenVersions(xml: string): string[] {
-    return [...xml.matchAll(/<version>([^<]+)<\/version>/g)].map(m => m[1].trim());
 }
 
 /** Fabric oculta las 1.14 anteriores a 1.14.4 porque usan una versión antigua de Yarn. */

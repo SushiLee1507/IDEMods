@@ -4,10 +4,24 @@
     "rootDir": ".",
     "outDir": "dist",
     "composite": true,
-    "lib": ["ES2022"],
-    "types": ["node"],
+    "lib": [
+      "ES2022"
+    ],
+    "types": [
+      "node"
+    ],
     "verbatimModuleSyntax": true
   },
-  "include": ["src", "test"],
-  "references": [{ "path": "../../packages/idemods-module-api" }]
+  "include": [
+    "src",
+    "test"
+  ],
+  "references": [
+    {
+      "path": "../../packages/idemods-module-api"
+    },
+    {
+      "path": "../../packages/idemods-loader-kit"
+    }
+  ]
 }

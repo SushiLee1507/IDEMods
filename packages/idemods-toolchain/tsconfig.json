@@ -7,5 +7,6 @@
     "lib": ["ES2022"],
     "types": ["node"]
   },
-  "include": ["src", "test", "test-integration"]
+  "include": ["src", "test", "test-integration"],
+  "references": [{ "path": "../idemods-module-api" }]
 }

@@ -1,0 +1,43 @@
+name: Publicar módulos
+
+# Se lanza a mano. Los IDEMods instalados ofrecerán los módulos cuya versión haya subido.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  modules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Dependencias de sistema
+        run: sudo apt-get update && sudo apt-get install -y libsecret-1-dev libxkbfile-dev
+
+      - name: Instalar
+        run: npm ci --no-audit --no-fund
+
+      - name: Pruebas
+        run: npm run build:modules && npm test
+
+      - name: Empaquetar
+        run: npm run pack:modules
+
+      # "prerelease" para que no pase por la última versión del IDE. El índice se sube al
+      # final: hasta entonces nadie ve los archivos nuevos.
+      - name: Publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view modules >/dev/null 2>&1 || gh release create modules --prerelease --title "Módulos de IDEMods" \
+            --notes "Archivos que usa IDEMods para actualizar sus módulos. Para instalar el programa, descarga la última versión."
+          gh release upload modules dist-modules/*.zip --clobber
+          gh release upload modules dist-modules/modules.json --clobber

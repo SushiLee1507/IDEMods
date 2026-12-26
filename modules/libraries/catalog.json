@@ -1,0 +1,53 @@
+{
+  "$comment": "Librerías que ofrece IDEMods (RF-14). `slug` es su nombre en modrinth.com, de donde salen las versiones. `modId` solo lo llevan las que el mod necesita para funcionar: IDEMods las declara como obligatorias. Las demás son ayudas para quien juega o prueba. `unsupportedLoaders`: Quilt Loom 1.15.1 rechaza las que se compilan con un Loom más nuevo.",
+  "libraries": [
+    {
+      "slug": "geckolib", "modId": "geckolib", "unsupportedLoaders": ["quilt"], "name": "GeckoLib",
+      "description": { "en": "Complex animations for entities, items and blocks, made with Blockbench.", "es": "Animaciones complejas para entidades, objetos y bloques, hechas con Blockbench." }
+    },
+    {
+      "slug": "cloth-config", "modId": "cloth-config", "modIds": { "neoforge": "cloth_config", "forge": "cloth_config" }, "name": "Cloth Config",
+      "description": { "en": "Settings screens for your mod.", "es": "Pantallas de configuración para tu mod." }
+    },
+    {
+      "slug": "yacl", "modId": "yet_another_config_lib_v3", "name": "YetAnotherConfigLib",
+      "description": { "en": "Another way to make settings screens, with a modern look.", "es": "Otra forma de hacer pantallas de configuración, con aspecto moderno." }
+    },
+    {
+      "slug": "architectury-api", "modId": "architectury", "name": "Architectury API",
+      "description": { "en": "Common functions for mods that are published for several loaders.", "es": "Funciones comunes para mods que se publican para varios loaders." }
+    },
+    {
+      "slug": "terrablender", "modId": "terrablender", "name": "TerraBlender",
+      "description": { "en": "Add your own biomes to the world.", "es": "Añade tus propios biomas al mundo." }
+    },
+    {
+      "slug": "patchouli", "modId": "patchouli", "name": "Patchouli",
+      "description": { "en": "In-game guide books, written without code.", "es": "Libros de guía dentro del juego, escritos sin código." }
+    },
+    {
+      "slug": "trinkets", "modId": "trinkets", "name": "Trinkets",
+      "description": { "en": "Extra slots for rings, necklaces and other accessories (Fabric).", "es": "Huecos extra para anillos, collares y otros accesorios (Fabric)." }
+    },
+    {
+      "slug": "curios", "modId": "curios", "name": "Curios API",
+      "description": { "en": "Extra slots for rings, necklaces and other accessories (NeoForge and Forge).", "es": "Huecos extra para anillos, collares y otros accesorios (NeoForge y Forge)." }
+    },
+    {
+      "slug": "cardinal-components-api", "modId": "cardinal-components-base", "name": "Cardinal Components",
+      "description": { "en": "Save your own data on entities, worlds and more.", "es": "Guarda tus propios datos en entidades, mundos y más." }
+    },
+    {
+      "slug": "modmenu", "name": "Mod Menu",
+      "description": { "en": "List of installed mods inside the game. Handy while testing.", "es": "Lista de mods instalados dentro del juego. Útil al probar." }
+    },
+    {
+      "slug": "jei", "unsupportedLoaders": ["quilt"], "name": "Just Enough Items",
+      "description": { "en": "See every item and its recipes in the game. Handy while testing.", "es": "Mira todos los objetos y sus recetas en el juego. Útil al probar." }
+    },
+    {
+      "slug": "jade", "name": "Jade",
+      "description": { "en": "Shows which block or entity you are looking at. Handy while testing.", "es": "Muestra qué bloque o entidad estás mirando. Útil al probar." }
+    }
+  ]
+}

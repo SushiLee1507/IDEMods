@@ -12,6 +12,7 @@ plugins/
 
 # Empaquetado
 dist/
+dist-modules/
 
 .DS_Store
 Thumbs.db

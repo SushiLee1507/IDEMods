@@ -35,9 +35,10 @@ extraResources:
     filter:
       - "*/module.json"
       - "*/package.json"
-      - "*/fabric-meta.json"
-      - "*/dist/src/**/*.js"
-      - "*/templates/**"
+      - "*/*-meta.json"
+      - "*/catalog.json"
+      - "*/dist/index.js"
+      - "*/dist/wrapper/**"
   - from: dist/THIRD_PARTY_NOTICES.txt
     to: THIRD_PARTY_NOTICES.txt
 

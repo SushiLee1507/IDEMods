@@ -4,11 +4,12 @@ import path from 'node:path';
 import { FileUri } from '@theia/core/lib/common/file-uri';
 import { inject, injectable } from '@theia/core/shared/inversify';
 import { DependencySet, GameVersion, NewModSpec, QuickTemplate } from 'idemods-module-api';
-import { ProjectError, ProjectInfo, ProjectManager, QuickAccess } from 'idemods-projects';
-import { ToolchainError, ToolchainManager } from 'idemods-toolchain';
+import { ProjectInfo, ProjectManager, QuickAccess } from 'idemods-projects';
+import { ToolchainManager } from 'idemods-toolchain';
 import {
-    ChangePlanDto, CreatedElementDto, LoaderInfoDto, NewElementDto, ProjectInfoDto, ProjectService, Result, ServiceError
+    ChangePlanDto, CreatedElementDto, LibraryDto, LoaderInfoDto, NewElementDto, ProjectInfoDto, ProjectService, Result
 } from '../common/project-protocol.js';
+import { attempt } from './service-result.js';
 import { IdeModsToolchainManager } from './toolchain-service-impl.js';
 
 export const IdeModsProjectManager = Symbol('IdeModsProjectManager');
@@ -39,6 +40,8 @@ export class ProjectServiceImpl implements ProjectService {
             // Gradle necesita un JDK; el que pide la última versión de Minecraft sirve para compilar todas.
             await this.toolchains.ensureDefaultJdk();
             const info = await this.projects.createProject(spec, FileUri.fsPath(parentUri));
+            // El editor importa el proyecto nada más abrirlo, y NeoForge y Forge piden el Java del juego.
+            await this.ensureGameJdk(info);
             return this.toDto(info);
         });
     }
@@ -46,6 +49,10 @@ export class ProjectServiceImpl implements ProjectService {
     async readProject(uri: string): Promise<ProjectInfoDto | undefined> {
         try {
             const info = await this.projects.readProject(FileUri.fsPath(uri));
+            if (info) {
+                // Por ejemplo, un proyecto traído de otro PC. Sin esperar: la descarga puede tardar.
+                void this.ensureGameJdk(info);
+            }
             return info && await this.toDto(info);
         } catch (error) {
             console.warn(`IDEMods: no se pudo leer el proyecto ${uri}: ${(error as Error).message}`);
@@ -58,7 +65,11 @@ export class ProjectServiceImpl implements ProjectService {
     }
 
     applyChange(uri: string, loader: string, minecraftVersion: string): Promise<Result<ProjectInfoDto>> {
-        return attempt(async () => this.toDto(await this.projects.applyChange(FileUri.fsPath(uri), loader, minecraftVersion)));
+        return attempt(async () => {
+            const info = await this.projects.applyChange(FileUri.fsPath(uri), loader, minecraftVersion);
+            await this.ensureGameJdk(info);
+            return this.toDto(info);
+        });
     }
 
     listTemplates(uri: string): Promise<Result<QuickTemplate[]>> {
@@ -76,6 +87,14 @@ export class ProjectServiceImpl implements ProjectService {
         });
     }
 
+    listLibraries(uri: string): Promise<Result<LibraryDto[]>> {
+        return attempt(() => this.projects.listLibraries(FileUri.fsPath(uri)));
+    }
+
+    setLibraries(uri: string, ids: string[]): Promise<Result<void>> {
+        return attempt(() => this.projects.setLibraries(FileUri.fsPath(uri), ids));
+    }
+
     async defaultProjectsFolder(): Promise<string> {
         const documents = path.join(os.homedir(), 'Documents');
         const base = await fsp.stat(documents).then(s => s.isDirectory(), () => false) ? documents : os.homedir();
@@ -90,6 +109,15 @@ export class ProjectServiceImpl implements ProjectService {
         }
     }
 
+    /** Si falla la descarga, el proyecto sigue siendo válido: se reintenta al ejecutar. */
+    protected async ensureGameJdk(info: ProjectInfo): Promise<void> {
+        try {
+            await this.toolchains.ensureJdk(info.dependencies.java);
+        } catch (error) {
+            console.warn(`IDEMods: no se pudo instalar Java ${info.dependencies.java}: ${(error as Error).message}`);
+        }
+    }
+
     protected async toDto(info: ProjectInfo): Promise<ProjectInfoDto> {
         const loaders = await this.projects.listLoaders();
         return {
@@ -101,19 +129,4 @@ export class ProjectServiceImpl implements ProjectService {
             dependencies: info.dependencies
         };
     }
-}
-
-async function attempt<T>(run: () => Promise<T>): Promise<Result<T>> {
-    try {
-        return { ok: true, value: await run() };
-    } catch (error) {
-        return { ok: false, error: toServiceError(error) };
-    }
-}
-
-function toServiceError(error: unknown): ServiceError {
-    if (error instanceof ProjectError || error instanceof ToolchainError) {
-        return { code: error.code, message: error.message, detail: error.detail };
-    }
-    return { code: 'UNKNOWN', message: error instanceof Error ? error.message : String(error) };
 }
