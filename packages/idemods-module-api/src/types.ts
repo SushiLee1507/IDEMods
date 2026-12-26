@@ -199,6 +199,8 @@ export interface QuickTemplate {
     example: LocalizedText;
     /** Icono de la fuente Codicons, por ejemplo `symbol-method`. */
     icon: string;
+    /** Título bajo el que se agrupa en Acceso rápido. */
+    group?: LocalizedText;
 }
 
 export interface TemplateRequest {
@@ -231,6 +233,8 @@ export interface TemplateOutput {
     files: Array<{ path: string; content: string | Uint8Array }>;
     /** JSON que se combinan con los del proyecto (traducciones, etiquetas). */
     mergeJson: Array<{ path: string; value: Record<string, unknown> }>;
+    /** Texto que se añade al final de un archivo del proyecto, una sola vez (si no contiene ya `marker`). */
+    appendText?: Array<{ path: string; marker: string; text: string }>;
     calls: RegistrationCall[];
     /** Archivo que se abre al terminar. */
     open: string;
@@ -239,7 +243,7 @@ export interface TemplateOutput {
 export interface TemplateModule {
     id: string;
     /** Vacío si no hay plantillas para esa versión de Minecraft. */
-    listTemplates(minecraftVersion: string): QuickTemplate[];
+    listTemplates(minecraftVersion: string, loader?: string): QuickTemplate[];
     generate(request: TemplateRequest): TemplateOutput;
 }
 

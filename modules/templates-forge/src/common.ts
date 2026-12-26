@@ -28,6 +28,8 @@ export function createFamilyContext(request: TemplateRequest): FamilyContext {
     const bus = neo ? 'modBus' : busGroup ? 'context.getModBusGroup()' : 'context.getModEventBus()';
     return {
         ...c,
+        // NeoForge y Forge usan los nombres de Mojang en todas las versiones.
+        mojang: true,
         neo,
         root,
         bus,

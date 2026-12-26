@@ -1,7 +1,7 @@
 # Guía de uso de IDEMods
 
 Cómo instalar la app, crear tu primer mod, probarlo en Minecraft y compartirlo. Al final hay
-una [lista para probar la versión 1.0.0](#lista-de-prueba-de-la-100) en tu PC.
+una [lista para probar la versión 1.1.0](#lista-de-prueba-de-la-110) en tu PC.
 
 ## Antes de empezar
 
@@ -15,7 +15,7 @@ cambia el Java de tu PC.
 
 ## 1. Instalar
 
-1. Abre `IDEMods-Setup-1.0.0.exe`. Si lo has creado tú, está en `applications/electron/dist/`.
+1. Abre `IDEMods-Setup-1.1.0.exe`. Si lo has creado tú, está en `applications/electron/dist/`.
 2. Si Windows dice "Windows protegió su PC", pulsa **Más información → Ejecutar de todas
    formas**. Sale porque el instalador todavía no está firmado.
 3. IDEMods se abre solo. En **Preparando tu entorno**, pulsa **Empezar** y espera a que
@@ -46,9 +46,27 @@ Pulsa **Acceso rápido**, elige qué quieres, ponle nombre y pulsa **Crear**.
 
 | Opción | Qué hace |
 |---|---|
+| **Contenido sencillo** | |
+| Objeto | Algo que se lleva encima: una gema, una moneda, un ingrediente |
 | Bloque | Se coloca, se pica y aparece en el menú creativo |
+| Comida | Quita el hambre y cura unos segundos |
+| **Cosas que hacen algo** | |
 | Bloque de acción | Al hacer clic derecho muestra un mensaje, suena y te da velocidad |
-| Entidad | Una criatura pacífica, con su huevo para hacerla aparecer |
+| Espada | Prende fuego a los enemigos |
+| Varita | Con el clic derecho te impulsa hacia donde miras |
+| Máquina | Tiene ventana propia: convierte carbón en diamante y recuerda lo que guarda |
+| **Mundo y criaturas** | |
+| Mineral | Aparece bajo tierra en los mundos nuevos. Se pica con pico de hierro |
+| Criatura | Una criatura pacífica, con su huevo para hacerla aparecer |
+| **Cambiar el juego** | |
+| Regla del juego | Al picar piedra, a veces sale un diamante |
+| Texto en pantalla | Muestra tus coordenadas mientras juegas |
+| **Avanzado** | |
+| Mixin | Cambia una parte del propio Minecraft: los jugadores saltan más |
+| API para otros mods | Permite que otros mods se conecten al tuyo |
+
+Son puntos de partida: cambia los números y los textos para hacerlos tuyos. Mixin no sale en
+Forge anterior a la 1.20.6, porque ahí no funcionaría en el `.jar` final.
 
 Funciona desde Minecraft 1.20. IDEMods crea el código, con comentarios en español, y también
 una textura de muestra.
@@ -56,10 +74,15 @@ una textura de muestra.
 **Para cambiar cómo se ve**, edita las imágenes `.png` con cualquier programa de dibujo:
 
 - Bloques: `src/main/resources/assets/<id del mod>/textures/block/`
-- Entidades: `src/main/resources/assets/<id del mod>/textures/entity/`
+- Objetos, comida, espadas y varitas: `src/main/resources/assets/<id del mod>/textures/item/`
+- Criaturas: `src/main/resources/assets/<id del mod>/textures/entity/`
 
 **Para cambiar el nombre**, edita `es_es.json` (español) y `en_us.json` (inglés) en
 `src/main/resources/assets/<id del mod>/lang/`.
+
+**Si cambias el nombre de un archivo `.java`**, cambia también el nombre de la clase dentro
+del archivo, porque Java exige que sean iguales. Lo más cómodo es hacer clic en el nombre de
+la clase y pulsar **F2**: cambia las dos cosas y también los sitios donde se usa.
 
 ## 4. Probarlo en Minecraft
 
@@ -136,7 +159,7 @@ Si el repositorio es público, cualquiera podrá ver el nombre y el correo que e
   borrar también Java, las descargas y los ajustes. Tus mods se quedan en
   `Documentos\IDEMods` en los dos casos.
 
-## Lista de prueba de la 1.0.0
+## Lista de prueba de la 1.1.0
 
 Hazla en orden. Los pasos marcados con ★ todavía no se han comprobado fuera de las pruebas
 automáticas, así que son los más importantes.
@@ -144,9 +167,12 @@ automáticas, así que son los más importantes.
 - [ ] ★ El instalador termina y IDEMods se abre
 - [ ] Java se descarga sin errores
 - [ ] Creo un mod de Fabric 1.21.1
-- [ ] Añado un bloque, un bloque de acción y una entidad
+- [ ] Añado un bloque, un bloque de acción y una criatura
+- [ ] ★ Pruebo las plantillas nuevas: la máquina abre su ventana y el mineral aparece en un mundo nuevo
+- [ ] Cambio el nombre de un archivo y conserva su contenido
+- [ ] Pego un nombre con Ctrl+V al crear un archivo
 - [ ] **Ejecutar** abre Minecraft y encuentro las tres cosas en el modo creativo
-- [ ] ★ El bloque de acción me da velocidad y la entidad se mueve
+- [ ] ★ El bloque de acción me da velocidad y la criatura se mueve
 - [ ] ★ Cambio una textura, vuelvo a ejecutar y se ve la nueva
 - [ ] Cambio la duración y **Aplicar cambios** funciona sin reiniciar
 - [ ] **Depurar** para el juego en mi punto rojo

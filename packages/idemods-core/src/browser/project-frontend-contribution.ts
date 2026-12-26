@@ -128,7 +128,7 @@ export class ProjectFrontendContribution implements FrontendApplicationContribut
         }
         const run = nls.localize('idemods/toolbar/run', 'Run');
         const action = await this.messages.info(nls.localize('idemods/quickAccess/created',
-            '{0} is ready ({1} new files). Press Run to see it in the creative menu.', created.name, created.fileCount), run);
+            '{0} is ready ({1} new files). Press Run to try it.', created.name, created.fileCount), run);
         if (action === run) {
             this.commands.executeCommand(IdeModsGameCommands.RUN.id);
         }

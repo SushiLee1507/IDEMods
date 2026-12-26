@@ -34,7 +34,7 @@ export class QuickAccess {
     async listTemplates(projectDir: string): Promise<QuickTemplate[]> {
         const project = await this.projects.requireProject(projectDir);
         const modules = await this.projects.host.getTemplateModules(project.loader);
-        return modules.flatMap(m => m.listTemplates(project.dependencies.minecraft));
+        return modules.flatMap(m => m.listTemplates(project.dependencies.minecraft, project.loader));
     }
 
     async create(projectDir: string, element: NewElement): Promise<CreatedElement> {
@@ -44,7 +44,7 @@ export class QuickAccess {
         const project = await this.projects.requireProject(projectDir);
         const minecraftVersion = project.dependencies.minecraft;
         const modules = await this.projects.host.getTemplateModules(project.loader);
-        const module: TemplateModule | undefined = modules.find(m => m.listTemplates(minecraftVersion).some(t => t.id === element.templateId));
+        const module: TemplateModule | undefined = modules.find(m => m.listTemplates(minecraftVersion, project.loader).some(t => t.id === element.templateId));
         const layout = await (await this.projects.host.getLoader(project.loader)).codeLayout?.(projectDir);
         if (!module || !layout) {
             throw new ProjectError('TEMPLATES_UNAVAILABLE', `No hay plantillas para Minecraft ${minecraftVersion}`, { minecraftVersion });
@@ -112,6 +112,17 @@ export async function applyTemplate(projectDir: string, layout: CodeLayout, outp
         // Se respeta la sangría que ya usa el archivo.
         const indent = /^\s*\{\r?\n([ \t]+)"/.exec(text ?? '')?.[1] ?? 2;
         pending.set(target, `${JSON.stringify(mergeJson(current, value), undefined, indent)}\n`);
+    }
+    for (const { path: relative, marker, text } of output.appendText ?? []) {
+        const target = resolve(relative);
+        const current = pending.get(target) as string | undefined ?? await read(target);
+        if (current === undefined) {
+            throw new ProjectError('MODULE_FAILED', `Falta ${relative}`, { file: relative });
+        }
+        if (!current.includes(marker)) {
+            const eol = current.includes('\r\n') ? '\r\n' : '\n';
+            pending.set(target, `${current.trimEnd()}\n\n${text.trim()}\n`.replace(/\r?\n/g, eol));
+        }
     }
     const manualSteps: ManualStep[] = [];
     for (const call of output.calls) {

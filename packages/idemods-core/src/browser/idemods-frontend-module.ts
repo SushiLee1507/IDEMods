@@ -12,6 +12,10 @@ import { GitService, GIT_SERVICE_PATH } from '../common/git-protocol.js';
 import { ProjectService, PROJECT_SERVICE_PATH } from '../common/project-protocol.js';
 import { ToolchainService, TOOLCHAIN_SERVICE_PATH } from '../common/toolchain-protocol.js';
 import { UpdateService, UPDATE_SERVICE_PATH } from '../common/update-protocol.js';
+import { FileSystemFrontendContribution } from '@theia/filesystem/lib/browser/filesystem-frontend-contribution';
+import { MonacoWorkspace } from '@theia/monaco/lib/browser/monaco-workspace';
+import { FileNavigatorContribution } from '@theia/navigator/lib/browser/navigator-contribution';
+import { NavigatorPasteContribution, OrderedEditsWorkspace, SafeRenameContribution } from './file-fixes.js';
 import { IdeModsAboutDialog } from './idemods-about-dialog.js';
 import { IdeModsToolbarWidget } from './idemods-toolbar-widget.js';
 import { ProjectFrontendContribution } from './project-frontend-contribution.js';
@@ -27,6 +31,10 @@ export default new ContainerModule((bind, _unbind, isBound, rebind) => {
     } else {
         bind(AboutDialog).toService(IdeModsAboutDialog);
     }
+
+    rebind(FileSystemFrontendContribution).to(SafeRenameContribution).inSingletonScope();
+    rebind(MonacoWorkspace).to(OrderedEditsWorkspace).inSingletonScope();
+    rebind(FileNavigatorContribution).to(NavigatorPasteContribution).inSingletonScope();
 
     bind(ToolchainClientImpl).toSelf().inSingletonScope();
     bind(ToolchainService).toDynamicValue(ctx =>

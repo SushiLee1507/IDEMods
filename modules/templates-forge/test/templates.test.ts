@@ -47,5 +47,29 @@ test('la llamada usa la variable que tenga el proyecto', () => {
 
 test('no hay plantillas antes de 1.20', () => {
     assert.equal(templates.listTemplates('1.19.4').length, 0);
-    assert.equal(templates.listTemplates('1.20.1').length, 3);
+    assert.equal(templates.listTemplates('1.20.1', 'neoforge').length, 13);
+});
+
+test('Forge solo ofrece mixins donde funcionan en el .jar final', () => {
+    const ids = (loader: string, version: string): string[] => templates.listTemplates(version, loader).map(t => t.id);
+    assert.ok(!ids('forge', '1.20.4').includes('mixin'));
+    assert.ok(ids('forge', '1.20.6').includes('mixin'));
+    assert.deepEqual(generate('forge', 'mixin', '1.21.1').appendText?.map(a => a.path), ['build.gradle']);
+    assert.deepEqual(generate('neoforge', 'mixin', '1.21.1').appendText?.map(a => a.path), ['src/main/resources/META-INF/neoforge.mods.toml']);
+});
+
+test('el mineral se añade al mundo con un archivo del loader', () => {
+    assert.match(code(generate('neoforge', 'ore', '1.21.1'), 'neoforge/biome_modifier/cosa.json'), /neoforge:add_features/);
+    assert.match(code(generate('forge', 'ore', '1.21.1'), 'forge/biome_modifier/cosa.json'), /"forge:add_features/);
+});
+
+test('el mixin pide una versión de Java que el loader conoce', () => {
+    const level = (loader: string, version: string): unknown => {
+        const config = generate(loader, 'mixin', version).mergeJson.find(m => m.path.endsWith('.mixins.json'));
+        return (config?.value as Record<string, unknown>).compatibilityLevel;
+    };
+    assert.equal(level('forge', '1.20.6'), 'JAVA_17');
+    assert.equal(level('neoforge', '1.20.6'), 'JAVA_21');
+    assert.equal(level('forge', '26.3'), 'JAVA_21');
+    assert.equal(level('neoforge', '26.3'), 'JAVA_25');
 });

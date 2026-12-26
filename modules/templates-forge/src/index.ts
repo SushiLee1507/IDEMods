@@ -1,14 +1,17 @@
 import type { TemplateModule, TemplateRequest } from 'idemods-module-api';
-import { TEMPLATES } from 'idemods-templates-fabric';
+import { generateContent, TEMPLATES } from 'idemods-templates-fabric';
+import { isSupported, since } from 'idemods-templates-fabric/dist/src/versions.js';
 import { block } from './blocks.js';
 import { createFamilyContext } from './common.js';
 import { entity } from './entity.js';
-import { isSupported } from 'idemods-templates-fabric/dist/src/versions.js';
+import { forgePlatform, supportsMixins } from './platform.js';
 
 export function activate(): TemplateModule {
     return {
         id: 'templates-forge',
-        listTemplates: version => isSupported(version) ? TEMPLATES : [],
+        listTemplates: (version, loader) => isSupported(version)
+            ? TEMPLATES.filter(t => t.id !== 'mixin' || supportsMixins(loader, minimum => since(version, minimum)))
+            : [],
         generate(request: TemplateRequest) {
             const context = createFamilyContext(request);
             switch (request.templateId) {
@@ -19,7 +22,7 @@ export function activate(): TemplateModule {
                 case 'entity':
                     return entity(context);
                 default:
-                    throw new Error(`Plantilla desconocida: ${request.templateId}`);
+                    return generateContent(context, forgePlatform(context));
             }
         }
     };

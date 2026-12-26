@@ -10,7 +10,7 @@ export function block(c: Context, action: boolean): TemplateOutput {
 export type BlockCode = (c: Context, packageName: string, className: string, action: boolean) => string;
 
 /** Recursos del bloque, iguales en todos los loaders, con el código Java que se indique. */
-export function blockOutput(c: Context, action: boolean, code: BlockCode, registration: string): TemplateOutput {
+export function blockOutput(c: Context, action: boolean, code: BlockCode, registration: string, withSymbol = action): TemplateOutput {
     const packageName = `${c.layout.packageName}.block`;
     const className = `${c.className}Block`;
     const { resources } = c.layout;
@@ -23,7 +23,7 @@ export function blockOutput(c: Context, action: boolean, code: BlockCode, regist
     return {
         files: [
             { path: open, content: code(c, packageName, className, action) },
-            { path: `${assets}/textures/block/${c.elementId}.png`, content: blockTexture(id, action) },
+            { path: `${assets}/textures/block/${c.elementId}.png`, content: blockTexture(id, withSymbol) },
             { path: `${assets}/blockstates/${c.elementId}.json`, content: json({ variants: { '': { model: blockModel } } }) },
             { path: `${assets}/models/block/${c.elementId}.json`, content: json({ parent: 'minecraft:block/cube_all', textures: { all: blockModel } }) },
             // Desde 1.21.4 el aspecto del objeto se define en `items/`.
@@ -34,7 +34,14 @@ export function blockOutput(c: Context, action: boolean, code: BlockCode, regist
                 path: `${resources}/data/${c.modId}/${c.since('1.21') ? 'loot_table' : 'loot_tables'}/blocks/${c.elementId}.json`,
                 content: json({
                     type: 'minecraft:block',
-                    pools: [{ rolls: 1, entries: [{ type: 'minecraft:item', name: id }], conditions: [{ condition: 'minecraft:survives_explosion' }] }]
+                    pools: [{
+                        rolls: 1,
+                        entries: [{ type: 'minecraft:item', name: id }],
+                        // 26.3 cambió la forma de escribir las condiciones.
+                        ...(c.since('26.3')
+                            ? { condition: { type: 'minecraft:survives_explosion' } }
+                            : { conditions: [{ condition: 'minecraft:survives_explosion' }] })
+                    }]
                 })
             }
         ],

@@ -151,3 +151,46 @@ export function eggColors(id: string): [string, string] {
     const hex = (light: number): string => `0x${color.map(c => Math.round(c * light).toString(16).padStart(2, '0')).join('').toUpperCase()}`;
     return [hex(1), hex(0.6)];
 }
+
+export type ItemShape = 'gem' | 'food' | 'sword' | 'wand';
+
+/** `1` a `3`: color propio, de claro a oscuro. `m`: madera. `s`: metal. `y`: brillo. */
+const SHAPES: Record<ItemShape, string[]> = {
+    gem: ['', '', '', '     333333', '    3111123', '   311y11223', '   311112223', '   311112223', '    3111223', '     31123', '      313', '       3'],
+    food: ['', '        mm', '       mm', '       m', '    333m333', '   311313223', '  31yy1112223', '  31y11112223', '  3111111223', '  3111112223', '   31111223', '   31112223', '    333333'],
+    sword: ['', '            333', '           31y3', '          31y23', '         31y23', '        31y23', '       31y23', '   33 31y23', '   323y123', '    323y3', '     3233', '    mm3223', '   mm  333', '  mm', '  m'],
+    wand: ['', '         333', '        31123', '       31yy123', '       31y1123', '       3111223', '        31223', '        m333', '       mm', '      mm', '     mm', '    mm', '   mm', '  mm', '  m']
+};
+
+export function itemTexture(id: string, shape: ItemShape): Uint8Array {
+    const color = colorFor(random(id));
+    const canvas = new Canvas(16, 16);
+    SHAPES[shape].forEach((row, y) => [...row].forEach((pixel, x) => {
+        if (pixel === 'm') {
+            canvas.set(x, y, [122, 82, 44], (x + y) % 2 ? 1 : 0.8);
+        } else if (pixel === 'y') {
+            canvas.set(x, y, [255, 255, 255], 0.97);
+        } else if (pixel !== ' ') {
+            canvas.set(x, y, color, { 1: 1.08, 2: 0.78, 3: 0.45 }[pixel]);
+        }
+    }));
+    return canvas.toPng();
+}
+
+/** Roca gris con vetas del color del mineral. */
+export function oreTexture(id: string): Uint8Array {
+    const next = random(id);
+    const color = colorFor(next);
+    const canvas = new Canvas(16, 16);
+    for (let y = 0; y < 16; y++) {
+        for (let x = 0; x < 16; x++) {
+            canvas.set(x, y, [126, 126, 128], 0.88 + next() * 0.24);
+        }
+    }
+    for (const [x, y] of [[2, 3], [9, 2], [6, 7], [12, 7], [3, 11], [10, 12]]) {
+        for (const [dx, dy, light] of [[0, 0, 1.15], [1, 0, 1], [0, 1, 0.95], [1, 1, 0.7], [2, 1, 0.55], [-1, 0, 0.6]]) {
+            canvas.set(x + dx, y + dy, color, light);
+        }
+    }
+    return canvas.toPng();
+}

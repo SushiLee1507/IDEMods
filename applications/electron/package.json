@@ -2,7 +2,7 @@
   "private": true,
   "name": "idemods-electron",
   "productName": "IDEMods",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Aplicación de escritorio IDEMods",
   "main": "lib/backend/electron-main.js",
   "theia": {
@@ -21,6 +21,7 @@
           "redhat.telemetry.enabled": false,
           "java.help.showReleaseNotes": false,
           "java.configuration.updateBuildConfiguration": "automatic",
+          "java.cleanup.actions": [],
           "java.inlayHints.parameterNames.enabled": "none",
           "java.compile.nullAnalysis.mode": "disabled",
           "java.configuration.checkProjectSettingsExclusions": false,

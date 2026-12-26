@@ -77,6 +77,15 @@ test('mergeJson conserva lo del usuario y no repite valores', () => {
 });
 
 describe('escribir una plantilla (RF-07)', () => {
+    test('añade texto al final de un archivo una sola vez', async () => {
+        const dir = await project();
+        const appendText = [{ path: 'build.gradle', marker: 'mimod.mixins.json', text: '// mimod.mixins.json' }];
+        await fsp.writeFile(path.join(dir, 'build.gradle'), 'plugins {}\r\n');
+        await applyTemplate(dir, LAYOUT, output({ appendText }));
+        await applyTemplate(dir, LAYOUT, output({ appendText, files: [{ path: 'src/main/java/com/x/Dos.java', content: '' }], open: 'src/main/java/com/x/Dos.java' }));
+        assert.equal(await fsp.readFile(path.join(dir, 'build.gradle'), 'utf8'), 'plugins {}\r\n\r\n// mimod.mixins.json\r\n');
+    });
+
     test('crea, combina y registra', async () => {
         const dir = await project();
         await fsp.mkdir(path.join(dir, 'src/main/resources'), { recursive: true });

@@ -31,7 +31,7 @@ export class QuickAccessDialog extends IdeModsDialog<CreatedElement | undefined>
         /** Se llama antes de crear: el código sin guardar no debe perderse. */
         protected readonly saveAll: () => Promise<void>
     ) {
-        super({ title: nls.localize('idemods/quickAccess/title', 'Quick access'), maxWidth: 560 });
+        super({ title: nls.localize('idemods/quickAccess/title', 'Quick access'), maxWidth: 760 });
         this.template = templates[0];
         this.appendCloseButton(nls.localize('idemods/newMod/cancel', 'Cancel'));
         this.submitButton = this.appendAcceptButton('');
@@ -77,10 +77,22 @@ export class QuickAccessDialog extends IdeModsDialog<CreatedElement | undefined>
 
     protected render(): React.ReactNode {
         const idProblems = this.elementId || this.idEdited ? elementIdProblems(this.elementId) : [];
-        return <div style={{ minWidth: 460 }}>
+        const groups = new Map<string, QuickTemplate[]>();
+        for (const template of this.templates) {
+            const title = template.group ? localized(template.group) : '';
+            groups.set(title, [...groups.get(title) ?? [], template]);
+        }
+        return <div style={{ width: 680, maxWidth: '100%' }}>
             <div role='radiogroup' aria-label={nls.localize('idemods/quickAccess/what', 'What do you want to add?')} style={{ ...field, gap: 6 }}>
                 <span>{nls.localize('idemods/quickAccess/what', 'What do you want to add?')}</span>
-                {this.templates.map(t => this.renderTemplate(t))}
+                <div style={{ maxHeight: 'max(180px, calc(100vh - 450px))', overflowY: 'auto', paddingRight: 6 }}>
+                    {[...groups].map(([title, templates]) => <div key={title} style={{ marginBottom: 10 }}>
+                        {title && <div style={{ ...hint, margin: '4px 0' }}>{title}</div>}
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+                            {templates.map(t => this.renderTemplate(t))}
+                        </div>
+                    </div>)}
+                </div>
             </div>
             <label style={field}>
                 <span>{nls.localize('idemods/quickAccess/name', 'Name in the game')}</span>
@@ -113,7 +125,7 @@ export class QuickAccessDialog extends IdeModsDialog<CreatedElement | undefined>
     protected renderTemplate(template: QuickTemplate): React.ReactNode {
         const selected = template === this.template;
         return <label key={template.id} style={{
-            display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px', cursor: 'pointer',
+            display: 'flex', alignItems: 'center', gap: 10, padding: '6px 10px', cursor: 'pointer',
             border: `1px solid var(${selected ? '--theia-focusBorder' : '--theia-dropdown-border'})`,
             background: selected ? 'var(--theia-list-inactiveSelectionBackground)' : undefined
         }}>
